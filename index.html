@@ -87,7 +87,7 @@ td.nw{white-space:nowrap}
 </head>
 <body>
 <header>
-  <div><h1 style="display:inline">Parte Operativo Valencia</h1><span class="tag">TURNO: NOCHE</span></div>
+  <div><h1 style="display:inline">Parte Operativo Valencia</h1><span class="tag">TURNO: NOCHE (21:45 - 06:15)</span></div>
   <div id="clock"></div>
 </header>
 
@@ -134,14 +134,14 @@ td.nw{white-space:nowrap}
         <option value="">-- Seleccionar actuación --</option>
         <option>Vigilancia discrepcional actos incívicos - sin novedad</option>
         <option>Moletias por ruido - Personada la patrulla se le indica de las molestias causadas cesando estos</option>
-		<option>Vigilancia discrepcional politoxicomanos - sin novedad</option>
-	    <option>Moletias por ruido - Personada la patrulla se le indica de la problematica, se realiza acta denuncia por contaminacion acustica</option>
+        <option>Vigilancia discrepcional politoxicomanos - sin novedad</option>
+        <option>Moletias por ruido - Personada la patrulla se le indica de la problematica, se realiza acta denuncia por contaminacion acustica</option>
         <option>Vigilancia discrepcional centro de aves - sin novedad</option>
-		<option>Salto de alarma edificio público, personada la patrulla no se observa nada anomalo</option>
-		<option>Botellon en vía pública, personada la patrulla no se observa a nadie en el lugar</option>
-		<option>Vehiculo obstaculando la circulación, personada la patrulla no se encuentra el vehiculo el lugar</option>
-		<option>Persona en el suelo posiblemente en estado de embriaguez no responde, personada la patrulla no se observa a nadie el lugar</option>
-		<option>Vehiculo estacionado en zona de Vado, personada la patrulla no se encuentra el vehiculo el lugar</option>
+        <option>Salto de alarma edificio público, personada la patrulla no se observa nada anomalo</option>
+        <option>Botellon en vía pública, personada la patrulla no se observa a nadie en el lugar</option>
+        <option>Vehiculo obstaculando la circulación, personada la patrulla no se encuentra el vehiculo el lugar</option>
+        <option>Persona en el suelo posiblemente en estado de embriaguez no responde, personada la patrulla no se observa a nadie el lugar</option>
+        <option>Vehiculo estacionado en zona de Vado, personada la patrulla no se encuentra el vehiculo el lugar</option>
         <option>Vigilancia ocio nocturno - sin novedad</option>
         <option>Vigilancia vehículos mal estacionados - sin novedad</option>
         <option>Identificar persona sospechosa, sin nada pendiente</option>
@@ -158,6 +158,8 @@ td.nw{white-space:nowrap}
   <section class="card">
     <div class="bar">
       <input id="q" placeholder="Filtrar por unidad, calle o SIRE...">
+      <input type="date" id="fechaFiltro" title="Ir directamente a la fecha del turno">
+      <button type="button" class="sm fit" id="turnoHoyBtn">Turno actual</button>
       <select id="turnoSel"></select>
       <select id="fu"><option value="">Todas las unidades</option></select>
       <span id="count" style="color:var(--mut);font-size:13px"></span>
@@ -226,6 +228,51 @@ function addInd(v=''){
 function setInds(list){$('inds').innerHTML='';const n=Math.max(2,list.length);for(let k=0;k<n;k++)addInd(list[k]||'')}
 const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
 
+/* Turno nocturno 21:45 a 06:15 */
+function addDays(iso,n){
+  const d=new Date(iso+'T12:00:00');
+  d.setDate(d.getDate()+n);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function turnoDe(r){
+  if(!r||!r.fechaISO)return today();
+  const h=r.hi||nowHM();
+  return h<'12:00'?addDays(r.fechaISO,-1):r.fechaISO;
+}
+function turnoAhora(){
+  const hm=nowHM();
+  return hm<'12:00'?addDays(today(),-1):today();
+}
+function turnoTxt(d){
+  return 'Noche '+fES(d)+' (21:45 a 06:15 del '+fES(addDays(d,1))+')';
+}
+let turnoElegido=turnoAhora();
+const clave=r=>(r.hi<'12:00'?'1':'0')+r.hi;
+const sorted=()=>[...recs].sort((a,b)=>turnoDe(a).localeCompare(turnoDe(b))||clave(a).localeCompare(clave(b)));
+
+function fillTurnos(){
+  const set=new Set(recs.map(turnoDe));
+  set.add(turnoAhora());
+  if(turnoElegido)set.add(turnoElegido);
+  const ds=[...set].sort().reverse();
+  $('turnoSel').innerHTML='<option value="">Todos los turnos</option>'+ds.map(d=>`<option value="${d}">${esc(turnoTxt(d))}</option>`).join('');
+  $('turnoSel').value=turnoElegido;
+  $('fechaFiltro').value=turnoElegido;
+}
+$('turnoSel').onchange=e=>{
+  turnoElegido=e.target.value;
+  $('fechaFiltro').value=turnoElegido;
+  render();
+};
+$('fechaFiltro').onchange=e=>{
+  turnoElegido=e.target.value||'';
+  render();
+};
+$('turnoHoyBtn').onclick=()=>{
+  turnoElegido=turnoAhora();
+  render();
+};
+
 /* Formulario */
 function resetForm(keepDate){
   editId=null;$('edit').style.display='none';$('save').textContent='Guardar actuación';
@@ -233,16 +280,66 @@ function resetForm(keepDate){
   setUnidad('7-40');setInds([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
   $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
 }
-$('f').addEventListener('submit',e=>{
+
+window.edit=function(id){
+  const r=recs.find(x=>x.id===id);if(!r)return;
+  editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);
+  $('calle').value=r.calle;$('portal').value=r.portal||'';$('hi').value=r.hi;$('hf').value=r.hf==='--:--'?'':r.hf;
+  $('sire').value=r.sire==='-'?'':r.sire;$('act').value=r.actuacion;$('actSel').value='';
+  $('edit').style.display='flex';$('save').textContent='Actualizar actuación';window.scrollTo({top:0,behavior:'smooth'});
+};
+
+let askCb=null;
+function ask(t,m,cb){$('mTitle').textContent=t;$('mText').textContent=m;askCb=cb;$('modal').classList.add('on')}
+function closeAsk(){$('modal').classList.remove('on');askCb=null}
+
+window.del=function(id){
+  ask('¿Eliminar actuación?','Se borrará este registro del turno.',async()=>{
+    recs=recs.filter(x=>x.id!==id);
+    persist();
+    render();
+    if(window.fbDeleteRecord)await window.fbDeleteRecord(id);
+    toast('Actuación eliminada');
+  });
+};
+
+$('f').addEventListener('submit',async e=>{
   e.preventDefault();
   const inds=getInds();
   if(!inds.length){toast('Indica al menos un indicativo',1);return}
   const calle=$('calle').value.trim(),portal=$('portal').value.trim();
-  const r={id:editId||('r'+Date.now()),fechaISO:$('fecha').value,unidad:getUnidad(),indicativos:inds,calle,portal,
-    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||'--:--',sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),ts:Date.now()};
-  if(editId){recs=recs.map(x=>x.id===editId?r:x);toast('Actuación actualizada')}else{recs.push(r);toast('Actuación guardada')}
-  persist();resetForm(true);render();
+  const fechaISO=$('fecha').value,hi=$('hi').value;
+  const turnoFecha=turnoDe({fechaISO,hi});
+  const r={
+    id:editId||('r'+Date.now()),
+    sala,
+    fechaISO,
+    turnoFecha,
+    horarioTurno:'21:45 - 06:15',
+    unidad:getUnidad(),
+    indicativos:inds,
+    calle,
+    portal,
+    lugar:portal?calle+', '+portal:calle,
+    hi,
+    hf:$('hf').value||'--:--',
+    sire:$('sire').value.trim()||'-',
+    actuacion:$('act').value.trim(),
+    ts:Date.now()
+  };
+  const wasEdit=Boolean(editId);
+  if(wasEdit){recs=recs.map(x=>x.id===editId?r:x)}else{recs.push(r)}
+  if(turnoElegido!==''&&turnoElegido!==turnoFecha)turnoElegido=turnoFecha;
+  persist();
+  resetForm(true);
+  render();
+  if(window.fbSaveRecord){
+    const ok=await window.fbSaveRecord(r);
+    if(ok){toast(wasEdit?'Actuación actualizada en Firebase':'Actuación guardada en Firebase');return}
+  }
+  toast(wasEdit?'Actuación actualizada':'Actuación guardada');
 });
+
 $('limpiar').onclick=()=>{resetForm();toast('Formulario limpiado')};
 $('cancelEdit').onclick=()=>resetForm(true);
 $('hoy').onclick=()=>$('fecha').value=today();
@@ -250,33 +347,6 @@ document.querySelectorAll('[data-now]').forEach(b=>b.onclick=()=>$(b.dataset.now
 $('addInd').onclick=()=>addInd('');
 $('actSel').onchange=e=>{if(e.target.value)$('act').value=e.target.value};
 
-function edit(id){
-  const r=recs.find(x=>x.id===id);if(!r)return;
-  editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);
-  $('calle').value=r.calle;$('portal').value=r.portal||'';$('hi').value=r.hi;$('hf').value=r.hf==='--:--'?'':r.hf;
-  $('sire').value=r.sire==='-'?'':r.sire;$('act').value=r.actuacion;$('actSel').value='';
-  $('edit').style.display='flex';$('save').textContent='Actualizar actuación';window.scrollTo({top:0,behavior:'smooth'});
-}
-let askCb=null;
-function ask(t,m,cb){$('mTitle').textContent=t;$('mText').textContent=m;askCb=cb;$('modal').classList.add('on')}
-function closeAsk(){$('modal').classList.remove('on');askCb=null}
-function del(id){ask('¿Eliminar actuación?','Se borrará este registro del turno.',()=>{recs=recs.filter(x=>x.id!==id);persist();render();toast('Actuación eliminada')})}
-
-/* Listado */
-function addDays(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-const turnoDe=r=>r.hi<'12:00'?addDays(r.fechaISO,-1):r.fechaISO;
-const turnoAhora=()=>nowHM()<'12:00'?addDays(today(),-1):today();
-const turnoTxt=d=>'Noche '+fES(d)+' (21:45 a 06:15 del '+fES(addDays(d,1))+')';
-let turnoElegido=turnoAhora();
-const clave=r=>(r.hi<'12:00'?'1':'0')+r.hi;
-const sorted=()=>[...recs].sort((a,b)=>turnoDe(a).localeCompare(turnoDe(b))||clave(a).localeCompare(clave(b)));
-function fillTurnos(){
-  const set=new Set(recs.map(turnoDe));set.add(turnoAhora());
-  const ds=[...set].sort().reverse();
-  $('turnoSel').innerHTML='<option value="">Todos los turnos</option>'+ds.map(d=>`<option value="${d}">${esc(turnoTxt(d))}</option>`).join('');
-  $('turnoSel').value=(turnoElegido===''||set.has(turnoElegido))?turnoElegido:'';
-}
-$('turnoSel').onchange=e=>{turnoElegido=e.target.value;render()};
 function filtered(){
   const q=norm($('q').value),u=$('fu').value,t=turnoElegido;
   return sorted().filter(r=>(!t||turnoDe(r)===t)&&(!u||r.unidad===u)&&(!q||norm([r.unidad,r.indicativos.join(' '),r.lugar,r.sire,r.actuacion].join(' ')).includes(q)));
@@ -285,7 +355,7 @@ function render(){
   fillTurnos();
   const list=filtered();
   $('count').textContent=list.length===recs.length?recs.length+' registros':list.length+' de '+recs.length;
-  $('empty').style.display=recs.length?'none':'block';
+  $('empty').style.display=list.length?'none':'block';
   $('tb').innerHTML=list.map(r=>`<tr><td class="nw">${fES(r.fechaISO)}</td><td><b>${esc(r.unidad)}</b></td><td>${esc(r.indicativos.join(' / '))}</td><td class="nw">${esc(r.hi)} - ${esc(r.hf)}</td><td>${esc(r.lugar)}</td><td>${esc(r.sire)}</td><td>${esc(r.actuacion)}</td><td class="act nw"><button class="sm" onclick="edit('${r.id}')">Editar</button> <button class="sm dan" onclick="del('${r.id}')">Borrar</button></td></tr>`).join('');
 }
 $('q').oninput=render;$('fu').onchange=render;
@@ -308,12 +378,11 @@ function drawServicioFicha(doc, r, x, y, w, h, fichaNum, totalFichas){
   const pad=4;
   const innerX=x+pad, innerW=w-pad*2;
 
-  // Cabecera de ficha: Turno y Día/Fecha
   doc.setFont('helvetica','bold');
   doc.setFontSize(9.5);
   doc.setTextColor(15,23,42);
-  doc.text('Turno: NOCHE', innerX, y+5);
-  doc.text('Día: '+fES(r.fechaISO), innerX+innerW*0.42, y+5);
+  doc.text('Turno: NOCHE (21:45 - 06:15)', innerX, y+5);
+  doc.text('Día: '+fES(r.fechaISO), innerX+innerW*0.48, y+5);
   doc.setFont('helvetica','normal');
   doc.setFontSize(7.5);
   doc.setTextColor(100,116,139);
@@ -323,7 +392,6 @@ function drawServicioFicha(doc, r, x, y, w, h, fichaNum, totalFichas){
   doc.setLineWidth(0.25);
   doc.line(innerX, y+7.2, innerX+innerW, y+7.2);
 
-  // Fila 1 de campos: Unidad | Indicativos | SIRE
   let curY=y+12;
   const col1X=innerX;
   const col2X=innerX+innerW*0.33;
@@ -341,7 +409,6 @@ function drawServicioFicha(doc, r, x, y, w, h, fichaNum, totalFichas){
   const indsX=col2X+19.5;
   const indsW=col3X-indsX-2;
   if(indicativos.length>2){
-    // Los dos primeros van en la primera línea y el tercero debajo, sin invadir SIRE.
     doc.text(doc.splitTextToSize(indicativos.slice(0,2).join(' / '), indsW).slice(0,1), indsX, curY);
     doc.text(doc.splitTextToSize(indicativos.slice(2).join(' / '), indsW).slice(0,1), indsX, curY+4.2);
   }else{
@@ -353,8 +420,6 @@ function drawServicioFicha(doc, r, x, y, w, h, fichaNum, totalFichas){
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(0,0,0);
   doc.text(doc.splitTextToSize(String(r.sire&&r.sire!=='-'?r.sire:'-'), innerW*0.24).slice(0,1), col3X+11, curY);
 
-  // Si hay un tercer indicativo, bajamos un poco la fila de calle y hora.
-  // Fila 2 de campos: Calle | Hora
   curY=y+(indicativos.length>2?24:21);
   doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(30,41,59);
   doc.text('Calle:', col1X, curY);
@@ -368,10 +433,8 @@ function drawServicioFicha(doc, r, x, y, w, h, fichaNum, totalFichas){
   const horaTxt=(r.hi||'')+(r.hf&&r.hf!=='--:--'?' - '+r.hf:'');
   doc.text(doc.splitTextToSize(horaTxt, innerW*0.24).slice(0,1), col3X+11, curY);
 
-  // Recuadro inferior: Actuación
   const boxTop=y+27.5;
   const boxBottom=y+h-pad;
-  const boxH=Math.max(18, boxBottom-boxTop);
 
   doc.setFont('helvetica','bold');
   doc.setFontSize(8.5);
@@ -401,7 +464,6 @@ function exportPDFraw(share){
   if(!list.length){toast('No hay actuaciones para exportar',1);return}
   if(!window.jspdf){toast('No se cargó el generador de PDF. Comprueba la conexión.',1);return}
   const {jsPDF}=window.jspdf;
-  // Tamaño A5 vertical (148mm x 210mm) con 2 servicios por página
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a5'});
   const pageW=148, pageH=210;
   const marginX=5, marginTop=5, marginBottom=5, gap=4;
@@ -434,21 +496,32 @@ function exportPDFraw(share){
 }
 function exportCSV(){
   const list=filtered();if(!list.length){toast('No hay actuaciones para exportar',1);return}
-  const h=['Fecha','Turno','Unidad','Indicativos','Hora inicio','Hora fin','Lugar','SIRE','Actuación'];
-  const rows=list.map(r=>[fES(r.fechaISO),'NOCHE',r.unidad,r.indicativos.join(' / '),r.hi,r.hf,r.lugar,r.sire,r.actuacion.replace(/\r?\n/g,' ')].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';'));
+  const h=['Fecha','Turno','Horario turno','Unidad','Indicativos','Hora inicio','Hora fin','Lugar','SIRE','Actuación'];
+  const rows=list.map(r=>[fES(r.fechaISO),'NOCHE','21:45 - 06:15',r.unidad,r.indicativos.join(' / '),r.hi,r.hf,r.lugar,r.sire,r.actuacion.replace(/\r?\n/g,' ')].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';'));
   const blob=new Blob(['\uFEFF'+[h.join(';'),...rows].join('\n')],{type:'text/csv;charset=utf-8;'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombreBase()+'.csv';
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('CSV descargado');
 }
 function copyParte(){
   const list=filtered();if(!list.length){toast('No hay actuaciones para copiar',1);return}
-  const txt=['PARTE OPERATIVO VALENCIA - TURNO: NOCHE','',...list.map((r,i)=>`${i+1}. ${fES(r.fechaISO)} | Unidad ${r.unidad} | Indicativos ${r.indicativos.join(' / ')}\n   Hora: ${r.hi} - ${r.hf} | SIRE: ${r.sire}\n   Lugar: ${r.lugar}\n   Actuación: ${r.actuacion}`)].join('\n');
+  const txt=['PARTE OPERATIVO VALENCIA - TURNO: NOCHE (21:45 - 06:15)','',...list.map((r,i)=>`${i+1}. ${fES(r.fechaISO)} | Unidad ${r.unidad} | Indicativos ${r.indicativos.join(' / ')}\n   Hora: ${r.hi} - ${r.hf} | SIRE: ${r.sire}\n   Lugar: ${r.lugar}\n   Actuación: ${r.actuacion}`)].join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Parte copiado')).catch(()=>toast('No se pudo copiar',1));
 }
 $('pdf').onclick=()=>exportPDF(false);
 $('pdfShare').onclick=()=>exportPDF(true);
 $('csv').onclick=exportCSV;$('copy').onclick=copyParte;$('print').onclick=()=>window.print();
-$('clearAll').onclick=()=>{if(!recs.length){toast('No hay actuaciones que borrar',1);return}ask('¿Vaciar turno?','Se eliminarán las '+recs.length+' actuaciones de "'+sala+'".',()=>{recs=[];persist();render();toast('Turno vaciado')})};
+$('clearAll').onclick=()=>{
+  const list=filtered();
+  if(!list.length){toast('No hay actuaciones que borrar',1);return}
+  ask('¿Vaciar turno?','Se eliminarán '+list.length+' actuaciones mostradas.',async()=>{
+    const ids=new Set(list.map(x=>x.id));
+    recs=recs.filter(x=>!ids.has(x.id));
+    persist();
+    render();
+    if(window.fbDeleteMany)await window.fbDeleteMany([...ids]);
+    toast('Turno vaciado');
+  });
+};
 $('mNo').onclick=closeAsk;
 $('pdfClose').onclick=()=>$('pdfModal').classList.remove('on');
 $('pdfShareBtn').onclick=()=>{
@@ -559,6 +632,99 @@ setInds([]);
 fillCalles();
 load();
 render();
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import {
+    getFirestore,
+    collection,
+    doc,
+    setDoc,
+    deleteDoc,
+    onSnapshot,
+    query,
+    where,
+    writeBatch
+  } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAZGIokE1EkpPF1O17dT6wk_iRtktQJ4as",
+    authDomain: "servicios-noche.firebaseapp.com",
+    projectId: "servicios-noche",
+    storageBucket: "servicios-noche.firebasestorage.app",
+    messagingSenderId: "568626502981",
+    appId: "1:568626502981:web:baf93e11217e82c45bb22c"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const colRef = collection(db, "partes_noche");
+
+  const docId = id => `${key()}_${id}`;
+
+  window.fbSaveRecord = async function(rec) {
+    try {
+      const payload = {
+        ...rec,
+        sala,
+        turnoFecha: turnoDe(rec),
+        horarioTurno: "21:45 - 06:15"
+      };
+      await setDoc(doc(db, "partes_noche", docId(rec.id)), payload, { merge: true });
+      return true;
+    } catch (err) {
+      console.error("Error guardando en Firestore:", err);
+      toast("Sin conexión con Firebase: guardado en este equipo", 1);
+      return false;
+    }
+  };
+
+  window.fbDeleteRecord = async function(id) {
+    try {
+      await deleteDoc(doc(db, "partes_noche", docId(id)));
+      return true;
+    } catch (err) {
+      console.error("Error borrando en Firestore:", err);
+      toast("No se pudo borrar en Firebase", 1);
+      return false;
+    }
+  };
+
+  window.fbDeleteMany = async function(ids) {
+    try {
+      const batch = writeBatch(db);
+      ids.forEach(id => batch.delete(doc(db, "partes_noche", docId(id))));
+      await batch.commit();
+      return true;
+    } catch (err) {
+      console.error("Error vaciando en Firestore:", err);
+      toast("No se pudo vaciar en Firebase", 1);
+      return false;
+    }
+  };
+
+  const qSala = query(colRef, where("sala", "==", sala));
+  onSnapshot(
+    qSala,
+    snap => {
+      const remote = [];
+      snap.forEach(d => {
+        const data = d.data();
+        remote.push({
+          ...data,
+          id: data.id || d.id.replace(`${key()}_`, ""),
+          turnoFecha: turnoDe(data)
+        });
+      });
+      recs = remote;
+      persist();
+      render();
+    },
+    err => {
+      console.error("Error escuchando Firestore:", err);
+    }
+  );
 </script>
 </body>
 </html>
