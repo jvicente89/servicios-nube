@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Parte Noche VLC">
+<meta name="theme-color" content="#0d1119">
+<link rel="manifest" href="manifest.json">
+<title>Parte Operativo Valencia</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --bg:#0d1119;--card:#151b28;--line:#273148;--tx:#e8edf6;--mut:#8b97ad;--ac:#3b82f6;--ok:#34d399;--bad:#f87171
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;
+  padding-bottom:calc(20px + var(--sab));
+  background:var(--bg);color:var(--tx);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Arial,sans-serif
+}
+header{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:calc(12px + var(--sat)) 16px 12px;
+  background:var(--card);border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:5
+}
+h1{font-size:17px;margin:0}
+.tag{background:#3b82f633;color:#93c5fd;border:1px solid #3b82f666;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;margin-left:8px}
+#clock{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.layout{display:grid;grid-template-columns:420px 1fr;gap:20px;padding:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card+.card{margin-top:14px}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:10px 0 4px}
+label:first-child{margin-top:0}
+input,select,textarea{
+  width:100%;background:var(--bg);color:var(--tx);
+  border:1px solid var(--line);border-radius:8px;
+  padding:9px 10px;font-size:16px;font-family:inherit
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:-1px}
+textarea{resize:vertical}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1;min-width:0}
+.row>.fit{flex:none}
+button{
+  background:#1d2740;color:var(--tx);border:1px solid var(--line);
+  border-radius:8px;padding:9px 13px;font:600 14px/1.2 inherit;cursor:pointer;
+  min-height:38px
+}
+button:active{transform:scale(0.99)}
+button:hover{background:#26335a}
+button.pri{background:var(--ac);border-color:var(--ac)}
+button.pri:hover{background:#2563eb}
+button.dan{color:var(--bad)}
+button.sm{padding:6px 10px;font-size:12px;min-height:32px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar input,.bar select{width:auto;flex:1;min-width:140px;font-size:14px}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+table{width:100%;border-collapse:collapse;min-width:680px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+th{font-size:12px;color:var(--mut);font-weight:600;background:var(--card)}
+td.nw{white-space:nowrap}
+.empty{text-align:center;color:var(--mut);padding:28px 12px}
+#toast{
+  position:fixed;bottom:calc(16px + var(--sab));left:16px;right:16px;max-width:420px;margin:0 auto;
+  background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);
+  padding:10px 14px;border-radius:8px;display:none;z-index:30;box-shadow:0 8px 24px #0008
+}
+#toast.err{border-left-color:var(--bad)}
+#edit{display:none;background:#f59e0b22;border:1px solid #f59e0b66;color:#fcd34d;border-radius:8px;padding:8px 10px;margin-bottom:12px;justify-content:space-between;align-items:center}
+.modal{display:none;position:fixed;inset:0;background:#000b;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.on{display:flex}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:360px;width:100%}
+.btnlink{display:block;text-align:center;text-decoration:none;background:#1d2740;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-weight:600;margin-bottom:8px}
+
+.filiados-box{
+  margin-top:10px;
+  padding-top:8px;
+  border-top:1px dashed var(--line);
+}
+.filiados-actions-left{
+  display:flex;
+  justify-content:flex-start;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:6px;
+}
+.filiado-card{
+  background:var(--bg);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:10px;
+  margin-top:8px;
+}
+.filiado-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:4px;
+}
+.filiado-tag{
+  font-size:12px;
+  font-weight:700;
+  color:#93c5fd;
+}
+.filiado-card label{
+  margin-top:8px;
+}
+.filiado-card input{
+  font-size:15px;
+  padding:8px 10px;
+}
+.filiado-card select{
+  font-size:15px;
+  padding:8px 10px;
+}
+.fil-in-act{
+  margin-top:6px;
+  padding-top:6px;
+  border-top:1px dashed var(--line);
+  font-size:12px;
+  color:#cbd5e1;
+}
+
+.preview-box{
+  max-width:580px;
+}
+.a5-sheet{
+  background:#ffffff;
+  color:#000000;
+  border-radius:6px;
+  padding:14px 16px;
+  margin:12px 0;
+  box-shadow:0 10px 25px rgba(0,0,0,0.45);
+  font-family:Arial,Helvetica,sans-serif;
+}
+.ns-card{
+  background:#ffffff;
+  color:#000000;
+  padding:4px 2px;
+}
+.ns-header{
+  display:grid;
+  grid-template-columns:138px 1fr 48px;
+  align-items:center;
+  gap:8px;
+}
+.ns-left-logo{
+  width:136px;
+  height:auto;
+  display:block;
+}
+.ns-right-logo{
+  width:44px;
+  height:auto;
+  display:block;
+  margin-left:auto;
+}
+.ns-title-wrap{
+  text-align:center;
+}
+.ns-title{
+  font-size:15px;
+  font-weight:800;
+  letter-spacing:0.3px;
+  margin-bottom:6px;
+}
+.ns-unidad-row{
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  gap:6px;
+  font-size:12px;
+  font-weight:800;
+}
+.ns-line-field{
+  display:inline-flex;
+  align-items:flex-end;
+  gap:4px;
+  font-size:11.5px;
+  white-space:nowrap;
+}
+.ns-line-val{
+  border-bottom:1px solid #000;
+  min-width:52px;
+  padding:0 4px 1px;
+  font-weight:400;
+  text-align:center;
+  display:inline-block;
+}
+.ns-row-meta{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:6px;
+  margin-top:8px;
+  flex-wrap:wrap;
+}
+.ns-gray-bar{
+  height:13px;
+  background:#808080;
+  border:1.5px solid #262626;
+  margin:7px 0 9px;
+}
+.ns-row-loc{
+  display:grid;
+  grid-template-columns:1.8fr 0.9fr 0.85fr;
+  gap:8px;
+  align-items:flex-end;
+}
+.ns-row-checks{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin:7px 14px 8px 4px;
+  font-size:11.5px;
+}
+.ns-chk{
+  display:inline-block;
+  width:11px;
+  height:11px;
+  border:1.2px solid #000;
+  margin:0 4px;
+  vertical-align:middle;
+}
+.ns-lined-area{
+  position:relative;
+  margin-top:4px;
+}
+.ns-ruled-line{
+  height:19px;
+  border-bottom:1.2px solid #000;
+  font-size:11px;
+  line-height:19px;
+  padding:0 2px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.ficha-cut-line{
+  border-top:1.5px dashed #000;
+  margin:12px 0;
+  text-align:center;
+  font-size:9px;
+  color:#475569;
+  line-height:0.1em;
+}
+.ficha-cut-line span{
+  background:#fff;
+  padding:0 6px;
+}
+
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr;gap:14px;padding:12px}
+  header{padding-left:12px;padding-right:12px}
+  .ficha-grid,.ficha-grid-2{grid-template-columns:1fr}
+}
+@media print{
+  header,.form,.bar,td.act,th.act{display:none!important}
+  body{background:#fff;color:#000}
+  .card{border:0}
+  th,td{color:#000;border:1px solid #333}
+  th{position:static;background:#e2e8f0}
+  .fil-in-act{border-top:1px dashed #333;color:#000}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 style="display:inline">Parte Operativo Valencia</h1><span class="tag">TURNO: NOCHE</span></div>
+  <div id="clock"></div>
+</header>
+
+<div class="layout">
+  <section class="form">
+    <form id="f" class="card" autocomplete="off">
+      <div id="edit"><span>Editando actuación</span><button type="button" class="sm" id="cancelEdit">Cancelar</button></div>
+
+      <label for="fecha">Fecha</label>
+      <div class="row"><input type="date" id="fecha" required><button type="button" class="fit sm" id="hoy">Hoy</button></div>
+
+      <label for="unidad">Unidad / Patrulla</label>
+      <select id="unidad"><option>7-40</option><option>7-50</option><option>7-51</option><option>7-52</option><option>Malva 50</option><option value="__M">Manual...</option></select>
+      <input id="unidadMan" placeholder="Escribe la unidad o patrulla" style="display:none;margin-top:6px">
+
+      <label>Indicativos (mínimo 2)</label>
+      <div id="inds"></div>
+      <button type="button" class="sm" id="addInd" style="margin-top:6px">+ Añadir indicativo</button>
+
+      <label for="calle">Calle de Valencia</label>
+      <div class="row">
+        <input id="calle" list="dlCalle" placeholder="Escribe para buscar (Colón, Aragón, Manuel...)" required>
+        <button type="button" class="fit sm" id="geoCalle" title="Usar ubicación actual">📍 Ubicación</button>
+      </div>
+      <datalist id="dlCalle"></datalist>
+      <select id="calleSel" style="margin-top:6px"></select>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="sm" id="cargarCalles">Cargar callejero oficial de Valencia</button>
+        <button type="button" class="sm" id="importCalles">Importar archivo</button>
+        <input type="file" id="fileCalles" accept=".csv,.json,.txt" style="display:none">
+      </div>
+      <div id="callesInfo" style="color:var(--mut);font-size:12px;margin-top:4px"></div>
+
+      <label for="portal">Nº / portal / tramo (opcional)</label>
+      <input id="portal" placeholder="Ej. nº 14, esq. Colón">
+
+      <div class="row" style="margin-top:10px">
+        <div><label for="hi">Hora inicio (24h)</label><div class="row"><input type="time" id="hi" required><button type="button" class="fit sm" data-now="hi">Ahora</button></div></div>
+        <div><label for="hf">Hora fin (24h)</label><div class="row"><input type="time" id="hf"><button type="button" class="fit sm" data-now="hf">Ahora</button></div></div>
+      </div>
+
+      <label for="sire">Número SIRE</label>
+      <input id="sire" inputmode="numeric">
+
+      <label for="actSel">Actuación</label>
+      <select id="actSel">
+        <option value="">-- Seleccionar actuación --</option>
+        <option>Vigilancia discrepcional actos incívicos - sin novedad</option>
+        <option>Vigilancia discrepcional politoxicomanos - sin novedad</option>
+        <option>Vigilancia discrepcional centro de aves - sin novedad</option>
+        <option>Vigilancia ocio nocturno - sin novedad</option>
+        <option>Vigilancia vehículos mal estacionados - sin novedad</option>
+        <option>Moletias por ruido - Personada la patrulla se le indica de las molestias causadas cesando estos</option>
+        <option>Moletias por ruido - Personada la patrulla se le indica de la problematica, se realiza acta denuncia por contaminacion acustica</option>
+        <option>Moletias por ruido - Personada la patrulla no se observa a nadie en el lugar, tampoco se escucha nada</option>
+        <option>Salto de alarma edificio público, personada la patrulla no se observa nada anomalo</option>
+        <option>Botellon en vía pública, personada la patrulla no se observa a nadie en el lugar</option>
+        <option>Vehiculo obstaculando la circulación, personada la patrulla no se encuentra el vehiculo en el lugar</option>
+        <option>Persona en el suelo posiblemente en estado de embriaguez no responde, personada la patrulla no se observa a nadie en el lugar</option>
+        <option>Vehiculo estacionado en zona Vado, personada la patrulla no se encuentra el vehiculo en el lugar</option>
+        <option>Vehiculo estacionado en zona reservada para minusvalidos, personada la patrulla no se encuentra el vehiculo en el lugar</option>
+        <option>Protocolo vehiculos estacionados por acto festivo numero protocolo: </option>
+        <option>Identificación persona sospechosa, sin nada pendiente</option>
+      </select>
+      <textarea id="act" rows="3" required style="margin-top:6px" placeholder="Elige arriba o escribe libremente"></textarea>
+
+      <div class="filiados-box">
+        <label>Personas filiadas</label>
+        <div id="filiadosContainer"></div>
+        <div class="filiados-actions-left">
+          <button type="button" class="sm" id="addFiliado">+ Añadir persona filiada</button>
+          <button type="button" class="sm" id="demoFiliado">Ver ejemplo filiado</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:14px">
+        <button type="button" id="limpiar" class="fit">Limpiar</button>
+        <button type="submit" class="pri" id="save">Guardar actuación</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="bar">
+      <input id="q" placeholder="Filtrar por unidad, calle o SIRE...">
+      <select id="turnoSel"></select>
+      <select id="fu"><option value="">Todas las unidades</option></select>
+      <span id="count" style="color:var(--mut);font-size:13px"></span>
+    </div>
+    <div class="bar" style="margin-top:10px">
+      <button class="pri" id="pdf">Exportar PDF</button>
+      <button id="vistaFicha">Vista ficha / Imprimir</button>
+      <button id="pdfShare">Compartir PDF</button>
+      <button id="csv">Exportar CSV</button>
+      <button id="copy">Copiar parte</button>
+      <button id="print">Imprimir</button>
+      <button class="dan" id="clearAll" style="margin-left:auto">Vaciar turno</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Fecha</th><th>Unidad</th><th>Indicativos</th><th>Hora</th><th>Lugar</th><th>SIRE</th><th>Actuación</th><th class="act"></th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div id="empty" class="empty" style="display:none">Todavía no hay actuaciones en este turno. Rellena el formulario y pulsa Guardar actuación.</div>
+  </section>
+</div>
+
+<div id="modal" class="modal"><div class="box"><h3 id="mTitle" style="margin:0 0 6px"></h3><p id="mText" style="color:var(--mut);margin:0 0 16px"></p><div class="row"><button type="button" id="mNo">Cancelar</button><button type="button" class="dan" id="mYes">Borrar</button></div></div></div>
+<div id="pdfModal" class="modal"><div class="box">
+  <h3 style="margin:0 0 6px">PDF listo</h3>
+  <p id="pdfName" style="color:var(--mut);margin:0 0 14px;word-break:break-all"></p>
+  <button type="button" class="pri" id="pdfShareBtn" style="width:100%;margin-bottom:8px">Guardar en Archivos / Compartir</button>
+  <a id="pdfOpen" class="btnlink" target="_blank" rel="noopener">Abrir PDF</a>
+  <a id="pdfDl" class="btnlink">Descargar</a>
+  <button type="button" id="pdfClose" style="width:100%">Cerrar</button>
+</div></div>
+
+<div id="fichaPreviewModal" class="modal">
+  <div class="box preview-box">
+    <h3 style="margin:0 0 4px">Vista previa de impresión (Ficha A5)</h3>
+    <p style="color:var(--mut);font-size:12px;margin:0 0 8px">Plantilla oficial NOTA DE SERVICIO PLV (2 notas por hoja A5).</p>
+    <div id="fichaPreviewContent" class="a5-sheet"></div>
+    <div class="row">
+      <button type="button" id="fichaPreviewClose">Cerrar</button>
+      <button type="button" class="pri" id="fichaPreviewPdf">Generar PDF A5</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+/* Supabase + localStorage */
+const SUPABASE_URL='https://ngqtslgwdsheylvoavwr.supabase.co';
+const SUPABASE_KEY='sb_publishable_6KbSluEorCdma37xYIhNcQ_dzDONYyN';
+const sb=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+
+const INDS=["17.472","22.924","21.562","21.742","21.671","22.559","814.125","22.749","23.233","814.145","814.119","814.141","21.697"];
+let CALLES=["Avinguda de Jesús Morante Borràs", "Carrer d'Empar", "Carrer d'Empar Guillem", "Carrer d'En Vicent Gallart", "Carrer d'En Vicent Guillot (Tio Bola)", "Carrer d'Escalante", "Carrer d'Espadà", "Carrer d'Eugènia Viñes", "Carrer d'Omet", "Carrer d'Otumba", "Carrer de Begís", "Carrer de Benassal", "Carrer de Carles Ros", "Carrer de Caudiel", "Carrer de Francesc Baldomà", "Carrer de Francesc Cubells", "Carrer de Francesc Miralles", "Carrer de Josep Benlliure", "Carrer de José Ballester Gozalvo", "Carrer de Lluís Despuig", "Carrer de Marià Cuber", "Carrer de Montanejos", "Carrer de Montant", "Carrer de Museros", "Carrer de Navaixes", "Carrer de Pilar Hernández", "Carrer de Sant Pasqual", "Carrer de Sant Pere", "Carrer de Torreblanca", "Carrer de Vicent Brull", "Carrer de Xulilla", "Carrer de l'Abadia del Rosari", "Carrer de l'Alegria", "Carrer de l'Arquitecte Guastavino", "Carrer de l'Església del Rosari", "Carrer de l'Historiador Coloma", "Carrer de la Barraca", "Carrer de la Font Podrida", "Carrer de la Mare de Déu del Sufragi", "Carrer de la Reina", "Carrer de la Soneja", "Carrer de les Cases de Lanuza", "Carrer de les Columbretes", "Carrer de les Flors", "Carrer del Bloc dels Portuaris", "Carrer del Cura Planelles", "Carrer del Doctor Josep Juan Dòmine", "Carrer del Doctor Lluch", "Carrer del Doctor Marcos Sopena", "Carrer del Forn del Cabanyal", "Carrer del Marí Sirera", "Carrer del Mediterrani", "Carrer del Pare Lluís Navarro", "Carrer del Pintor Ferrandis", "Carrer del Progrés", "Carrer del Riu Sil", "Carrer del Riuet", "Carrer del Rosari", "Carrer del Sol", "Carrer del Teatre de la Marina", "Carrer dels Pescadors", "Carrer dels Àngels", "Passeig Marítim", "Passeig de Neptú", "Plaça de Calabuig", "Plaça de Joan Antoni Benlliure", "Plaça de la Mare de Déu de Vallivana", "Plaça de la Mare de Déu del Castell", "Plaça de la Setmana Santa Marinera", "Plaça de les Hores", "Plaça del Rosari", "Plaça dels Homes de la Mar", "Avinguda de la Malva-rosa", "Carrer del Doctor Álvaro López", "Carrer d'Agustí Alaman i Rodrigo", "Carrer d'Alcossebre", "Carrer d'Antonio Ponz", "Carrer d'Arnau de Vilanova", "Carrer d'Isabel de Villena", "Carrer d'Oset", "Carrer de Berenguer Montoliu", "Carrer de Bolbait", "Carrer de Cavite", "Carrer de Cristòfol Llorens", "Carrer de Fuerteventura", "Carrer de Gran Canària", "Carrer de Guillem Escrivà", "Carrer de Joan Genovés", "Carrer de Joan Soriano i Esteve", "Carrer de Lanzarote", "Carrer de Las Palmas", "Carrer de Maria Carbonell", "Carrer de Mendizábal", "Carrer de Sant Joan de Déu", "Carrer de Sant Rafael", "Carrer de Vicent la Roda", "Carrer de l'Enginyer Fausto Elío", "Carrer de l'Enginyer Manuel Maese", "Carrer de l'Illa de Hierro", "Carrer de la Font d'en Carròs", "Carrer de la Gomera", "Carrer de la Remunta", "Carrer de la Séquia de la Cadena", "Carrer del Beat Juan Grande", "Carrer del Pare Antón Martín", "Carrer del Pare Pedro Velasco", "Carrer del Riu Jiloca", "Carrer del Riu Pisuerga", "Carrer del Riu Tajo", "Carrer del Teide", "Plaça de l'Orotava", "Plaça del Cronista Francesc Momblanch", "Plaça del Llibertador Simón Bolívar", "Carrer d'Antoni Joan", "Carrer d'Empar Ballester", "Carrer d'Esteve Ballester", "Carrer de Beniopa", "Carrer de Benissoda", "Carrer de Felip Vives de Canyamars", "Carrer de Felip de Gauna", "Carrer de Jaime Villanueva", "Carrer de Josep Ballester", "Carrer de José María Haro", "Carrer de Lucio del Valle", "Carrer de Manuela Estellés", "Carrer de Massanassa", "Carrer de Ramon de Rocafull", "Carrer de Vicent Ballester", "Carrer de Yáñez de la Almedina", "Carrer de l'Actor Mauri", "Carrer de l'Enginyer Rafael Janini", "Carrer de l'Imatger Bussi", "Carrer del Comte d'Alaquàs", "Carrer del Comte d'Almenara", "Carrer del Comte de Melito", "Carrer del Marqués de Guadalest", "Carrer del Marí Blas de Lezo", "Carrer del Pintor Dalmau", "Carrer del Pintor Parra", "Plaça Carola Reig Salvà", "Plaça José María Orense", "Plaça Mestre Ripoll", "Plaça Pintor Anglada", "Avinguda de Jesús Morante Borràs", "Avinguda de Manuel Soto", "Avinguda de la Ronda de Natzaret", "Carrer d'Alberto García Esteve", "Carrer d'Amalio Gimeno", "Carrer d'Estivella", "Carrer d'Ignacio Zuloaga", "Carrer d'Isabel Nebrada", "Carrer d'Algemesí", "Carrer de Baix de la Mar", "Carrer de Dalt de la Mar", "Carrer de Bernabé García", "Carrer de Carlos Pau Español", "Carrer de Fernando Morais de la Horra", "Carrer de Fontilles", "Carrer de Francisco Falcons", "Carrer de Fuenterrobles", "Carrer de Jacinta Gil Roncales", "Carrer de Joan Castaño Caparrós", "Carrer de Josep Soler Carnicer", "Carrer de José Manaut Viglietti", "Carrer de Juan Gil Albert", "Carrer de Luis Simarro", "Carrer de Manuel Andrés", "Carrer de Manuel Carboneres", "Carrer de Margarita Salas", "Carrer de Martínez Bàguena", "Carrer de María Moliner", "Carrer de Moraira", "Carrer de Santa Pola", "Carrer de Stella Maris", "Carrer de Suïssa", "Carrer de Tabarca", "Carrer de l'Estacioneta", "Carrer del Castell de Pop", "Carrer del Coll de Rates", "Carrer del Guitarrista Tárrega", "Carrer del Mascarat", "Carrer del Poeta Sanmartín i Aguirre", "Carrer del Parc de Natzaret", "Carrer de la Mare de Déu de Loreto", "Carrer de la Mare de Déu dels Reis", "Carrer de Sant Francesc de Paula", "Carrer del Sec", "Carrer de Vicent Aguilera Cerni", "Carrer de la Punta al Mar", "Carrer de l'Alqueria del Favero", "Carrer de l'Espoló de Cantarranes", "Carrer de Canalejas", "Carrer d'Ernesto Anastasio", "Carrer de Francisco Baldomà", "Carrer de José Aguirre", "Carrer del Canonge Rocafull", "Carrer de la Navardera", "Carrer del Pare Porta", "Carrer del Bello", "Carrer de Juan Bautista Llovera", "Carrer de Vidal de Blanes", "Carrer de Méndez Núñez", "Carrer de Juan Verdeguer", "Carrer del Doctor Josep Joan Dòmine", "Avinguda del Port", "Avinguda de l'Enginyer Manuel Soto", "Avinguda dels Tarongers", "Carrer de la Marina", "Carrer de les Drassanes", "Carrer dels Cocoters", "Carrer de les Moreres", "Carrer de Vilanova i Piera", "Carrer Major de Natzaret", "Carrer de Jarafuel", "Carrer del Riu Cènia", "Carrer del Riu Odiel", "Carrer de la Macarena", "Carrer de Jesús Nazareno", "Carrer de Cura Monzó", "Carrer de l'Ifach", "Carrer de José Luis Hidalgo", "Carrer de Peregrín Casanova", "Carrer del Camí de la Punta al Mar", "Carrer de Pere de València", "Carrer de la Creu del Canyamelar", "Carrer de la Llibertat", "Carrer de la Mediterrània", "Carrer de la Reina Na Germana", "Carrer de la Serradora", "Carrer de Francesc Eiximenis", "Carrer de Francesc de Bellvís", "Carrer de l'Arquebisbe Company", "Carrer de la Floresta", "Carrer de la Font de Sant Lluís", "Carrer de l'Escultor Alfons Gabino", "Carrer del Pare Tomàs de Montañana", "Carrer de la Creu", "Carrer de la Llum", "Carrer de Sant Joan", "Carrer de Sant Roc", "Carrer de Sant Vicent", "Carrer de la Pau", "Carrer de la Unió", "Carrer del Pintor Maella", "Carrer de l'Escultor Piquer", "Carrer del Riu Xúquer", "Carrer del Riu Segura", "Carrer del Riu Cervol", "Carrer del Riu Ebre", "Carrer del Riu Túria", "Carrer de la Sèquia de l'Or", "Carrer de la Séquia de la Cadena", "Carrer de la Sèquia de Vera", "Carrer del Camí del Cabanyal", "Carrer d'Almirall Cruïlles", "Carrer de l'Arquitecte Alfaro", "Carrer de Consol", "Carrer del Crist del Grau", "Carrer de Donís Roselló", "Carrer de Felipe Salvador", "Carrer del Ferro", "Carrer de la Fusta", "Carrer de Jeroni de Montsoriu", "Carrer de Joan Baptista Perales", "Carrer de Joan Mercader", "Carrer de Just Vilar", "Carrer del Llavador", "Carrer de la Mare de Déu del Puig", "Carrer de Montroi", "Carrer de la Peanya", "Carrer del Riu Jalón", "Carrer de Sant Josep de la Vega", "Carrer del Millars", "Carrer de Beniflà", "Carrer de Jordi de Sant Jordi", "Carrer de José María Cervera Lloret", "Carrer de Martí Grajales", "Carrer de Sánchez Coello", "Carrer de Vidal Canelles", "Carrer de l'Alcalde Cano Coloma", "Carrer del Pintor Ferrer Calatayud", "Passatge d'Àngels i Federic", "Plaça de la Creu del Canyamelar", "Plaça del Doctor Llorenç de la Flor", "Plaça del Tribunal de les Aigües", "Carrer d'Abastos", "Carrer d'Isaac Peral", "Avinguda de Blasco Ibáñez", "Avinguda de Balears", "Avinguda de França", "Passeig de l'Albereda", "Carrer d'Eduard Boscà", "Carrer del Cardenal Benlloch", "Carrer d'Eivissa", "Carrer de Menorca", "Carrer dels Sants Just i Pastor", "Carrer de Lebón", "Carrer d'Aiora", "Carrer del Justícia", "Carrer de l'Arquitecte Rodríguez", "Carrer de la República Argentina", "Carrer de Rodrigo de Pertegàs", "Carrer de Salvador Pau", "Carrer del Poeta Mas i Ros", "Plaça d'Organista Cabo", "Jardí d'Aiora", "Carrer d'Albors", "Carrer de l'Alcalde Albors", "Carrer de Ramiro de Maeztu", "Carrer de Pere II el Cerimoniós", "Carrer de l'Arquitecte Gascó", "Carrer de Guillem d'Anglesola", "Carrer de Lluís Lamarca", "Carrer del Doctor Manuel Candela", "Carrer de Rodríguez de Cepeda", "Carrer d'Ernest Ferrer", "Carrer de la Creu del Grau", "Carrer de Trafalgar", "Carrer de l'Illes Canàries", "Carrer de Fuencaliente", "Carrer d'Aragó", "Carrer de Vicent Sancho Tello", "Carrer de José Aguilar", "Carrer del Camí Fondo", "Carrer de Lo Rat Penat", "Carrer de la Dama d'Elx", "Carrer de l'Actor Llorens", "Carrer de Iecla", "Carrer de Vicente Beltrán Grimal", "Carrer del Mestre Valls", "Carrer de l'Alguer", "Carrer de Penya-roja", "Carrer de l'Assagador de la Torre", "Carrer de l'Estrella", "Carrer de Joan Gris", "Carrer de l'Escultor Capuz", "Carrer de Lluís Bolinches Compañ", "Carrer de l'Enginyer José Sirera", "Carrer de l'Almirall Cadarso","Carrer del Pintor Nicolau","Honduras","Paseo Remor","Joan Verdeguer","Doctor Navarro Gil","Calatauid","Ferro","Avd Blasco Ibañez","Cedre","Albereda","Rio Escalona","Republica de Guinea Equatorial","Republica Argentina","Pepe Alba","Serpis","Mayor de Nazaret","Manuel Candella", "Tramoyeres","Yecla","Francia","Islas Canarias","Menorca","Lluis Peixo","Islas Baleares","Ibiza","Columbretes","Drassanes","Poeta mas i ros","Santo Justo Pastor","Chopin", "Avinguda de l'Enginyer Manuel Soto", "Avinguda de la Malva-rosa", "Avinguda de la Ronda de Natzaret", "Avinguda de Manuel Soto", "Avinguda del Port", "Avinguda dels Tarongers", "Beteró", "Carrer d'Abastos", "Carrer d'Agustí Alaman i Rodrigo", "Carrer d'Alberto García Esteve", "Carrer d'Alcossebre", "Carrer d'Algemesí", "Carrer d'Almirall Cruïlles", "Carrer d'Amalio Gimeno", "Carrer d'Antoni Joan", "Carrer d'Antonio Ponz", "Carrer d'Arnau de Vilanova", "Carrer d'Empar", "Carrer d'Empar Ballester", "Carrer d'Empar Guillem", "Carrer d'En Vicent Gallart", "Carrer d'En Vicent Guillot (Tio Bola)", "Carrer d'Ernesto Anastasio", "Carrer d'Escalante", "Carrer d'Espadà", "Carrer d'Esteve Ballester", "Carrer d'Estivella", "Carrer d'Eugènia Viñes", "Carrer d'Ignacio Zuloaga", "Carrer d'Isaac Peral.", "Carrer d'Isabel de Villena", "Carrer d'Isabel Nebrada", "Carrer d'Omet", "Carrer d'Oset", "Carrer d'Otumba", "Carrer de Baix de la Mar", "Carrer de Begís", "Carrer de Benassal", "Carrer de Beniflà", "Carrer de Beniopa", "Carrer de Benissoda", "Carrer de Berenguer Montoliu", "Carrer de Bernabé García", "Carrer de Bolbait", "Carrer de Canalejas", "Carrer de Carles Ros", "Carrer de Carlos Pau Español", "Carrer de Caudiel", "Carrer de Cavite", "Carrer de Consol", "Carrer de Cristòfol Llorens", "Carrer de Cura Monzó", "Carrer de Dalt de la Mar", "Carrer de Donís Roselló", "Carrer de Felip de Gauna", "Carrer de Felip Vives de Canyamars", "Carrer de Felipe Salvador", "Carrer de Fernando Morais de la Horra", "Carrer de Fontilles", "Carrer de Francesc Baldomà", "Carrer de Francesc Cubells", "Carrer de Francesc de Bellvís", "Carrer de Francesc Eiximenis", "Carrer de Francesc Miralles", "Carrer de Francisco Baldomà", "Carrer de Francisco Falcons", "Carrer de Fuenterrobles", "Carrer de Fuerteventura", "Carrer de Gran Canària", "Carrer de Guillem Escrivà", "Carrer de Jacinta Gil Roncales", "Carrer de Jaime Villanueva", "Carrer de Jarafuel", "Carrer de Jeroni de Montsoriu", "Carrer de Jesús Nazareno", "Carrer de Joan Baptista Perales", "Carrer de Joan Castaño Caparrós", "Carrer de Joan Genovés", "Carrer de Joan Mercader", "Carrer de Joan Soriano i Esteve", "Carrer de Jordi de Sant Jordi", "Carrer de José Aguirre", "Carrer de José Ballester Gozalvo", "Carrer de José Luis Hidalgo", "Carrer de José Manaut Viglietti", "Carrer de José María Cervera Lloret", "Carrer de José María Haro", "Carrer de Josep Ballester", "Carrer de Josep Benlliure", "Carrer de Josep Soler Carnicer", "Carrer de Juan Bautista Llovera", "Carrer de Juan Gil Albert", "Carrer de Juan Verdeguer", "Carrer de Just Vilar", "Carrer de l'Abadia del Rosari", "Carrer de l'Actor Mauri", "Carrer de l'Alcalde Cano Coloma", "Carrer de l'Alegria", "Carrer de l'Alqueria del Favero", "Carrer de l'Arquebisbe Company", "Carrer de l'Arquitecte Alfaro", "Carrer de l'Arquitecte Guastavino", "Carrer de l'Enginyer Fausto Elío", "Carrer de l'Enginyer Manuel Maese", "Carrer de l'Enginyer Rafael Janini", "Carrer de l'Escultor Alfons Gabino", "Carrer de l'Escultor Piquer", "Carrer de l'Església del Rosari", "Carrer de l'Espoló de Cantarranes", "Carrer de l'Estacioneta", "Carrer de l'Historiador Coloma", "Carrer de l'Ifach", "Carrer de l'Illa de Hierro", "Carrer de l'Imatger Bussi", "Carrer de la Barraca", "Carrer de la Creu", "Carrer de la Creu del Canyamelar", "Carrer de la Floresta", "Carrer de la Font d'en Carròs", "Carrer de la Font de Sant Lluís", "Carrer de la Font Podrida", "Carrer de la Fusta", "Carrer de la Gomera", "Carrer de la Llibertat", "Carrer de la Llum", "Carrer de la Macarena", "Carrer de la Mare de Déu de Loreto", "Carrer de la Mare de Déu del Puig", "Carrer de la Mare de Déu del Sufragi", "Carrer de la Mare de Déu dels Reis", "Carrer de la Marina", "Carrer de la Mediterrània", "Carrer de la Navardera", "Carrer de la Pau", "Carrer de la Peanya", "Carrer de la Punta al Mar", "Carrer de la Reina", "Carrer de la Reina Na Germana", "Carrer de la Remunta", "Carrer de la Sèquia de l'Or", "Carrer de la Séquia de la Cadena", "Carrer de la Séquia de Vera", "Carrer de la Serradora", "Carrer de la Soneja", "Carrer de la Unió", "Carrer de Lanzarote", "Carrer de Las Palmas", "Carrer de les Cases de Lanuza", "Carrer de les Columbretes", "Carrer de les Drassanes", "Carrer de les Flors", "Carrer de les Moreres", "Carrer de Lluís Despuig", "Carrer de Lucio del Valle", "Carrer de Luis Simarro", "Carrer de Manuel Andrés", "Carrer de Manuel Carboneres", "Carrer de Manuela Estellés", "Carrer de Margarita Salas", "Carrer de Maria Carbonell", "Carrer de Marià Cuber", "Carrer de María Moliner", "Carrer de Martí Grajales", "Carrer de Martínez Bàguena", "Carrer de Massanassa", "Carrer de Méndez Núñez", "Carrer de Mendizábal", "Carrer de Montanejos", "Carrer de Montant", "Carrer de Montroi", "Carrer de Moraira", "Carrer de Museros", "Carrer de Navaixes", "Carrer de Pere de València", "Carrer de Peregrín Casanova", "Carrer de Pilar Hernández", "Carrer de Ramon de Rocafull", "Carrer de Sánchez Coello", "Carrer de Sant Francesc de Paula", "Carrer de Sant Joan", "Carrer de Sant Joan de Déu", "Carrer de Sant Josep de la Vega", "Carrer de Sant Pasqual", "Carrer de Sant Pere", "Carrer de Sant Rafael", "Carrer de Sant Roc", "Carrer de Sant Vicent", "Carrer de Santa Pola", "Carrer de Stella Maris", "Carrer de Suïssa", "Carrer de Tabarca", "Carrer de Torreblanca", "Carrer de Vicent Aguilera Cerni", "Carrer de Vicent Ballester", "Carrer de Vicent Brull", "Carrer de Vicent la Roda", "Carrer de Vidal Canelles", "Carrer de Vidal de Blanes", "Carrer de Vilanova i Piera", "Carrer de Xulilla", "Carrer de Yáñez de la Almedina", "Carrer del Beat Juan Grande", "Carrer del Bello", "Carrer del Bloc dels Portuaris", "Carrer del Camí de la Punta al Mar", "Carrer del Camí del Cabanyal", "Carrer del Canonge Rocafull", "Carrer del Castell de Pop", "Carrer del Coll de Rates", "Carrer del Guitarrista Tárrega", "Carrer del Llavador", "Carrer del Marí Blas de Lezo", "Carrer del Marí Sirera", "Carrer del Marqués de Guadalest", "Carrer del Mascarat", "Carrer del Mediterrani", "Carrer del Millars", "Carrer del Parc de Natzaret", "Carrer del Pare Antón Martín", "Carrer del Pare Lluís Navarro", "Carrer del Pare Pedro Velasco", "Carrer del Pare Porta", "Carrer del Pare Tomàs de Montañana", "Carrer del Pintor Dalmau", "Carrer del Pintor Ferrandis", "Carrer del Pintor Ferrer Calatayud", "Carrer del Pintor Maella", "Carrer del Pintor Parra", "Carrer del Poeta Sanmartín i Aguirre", "Carrer del Progrés", "Carrer del Riu Cènia", "Carrer del Riu Cervol", "Carrer del Riu Ebre", "Carrer del Riu Jalón", "Carrer del Riu Jiloca", "Carrer del Riu Odiel", "Carrer del Riu Pisuerga", "Carrer del Riu Segura", "Carrer del Riu Sil", "Carrer del Riu Tajo", "Carrer del Riu Túria", "Carrer del Riu Xúquer", "Carrer del Riuet", "Carrer del Rosari", "Carrer del Sec", "Carrer del Sol", "Carrer del Teatre de la Marina", "Carrer del Teide", "Carrer dels Àngels", "Carrer dels Cocoters", "Carrer dels Pescadors", "Carrer Major de Natzaret", "El Cabanyal-Canyamelar", "El Grau", "La Malva-rosa", "Natzaret", "Passatge d'Àngels i Federic", "Passeig de Neptú", "Passeig Marítim", "Plaça Carola Reig Salvà", "Plaça de Calabuig", "Plaça de Joan Antoni Benlliure", "Plaça de l'Orotava", "Plaça de la Creu del Canyamelar", "Plaça de la Mare de Déu de Vallivana", "Plaça de la Mare de Déu del Castell", "Plaça de la Setmana Santa Marinera", "Plaça de les Hores", "Plaça del Cronista Francesc Momblanch", "Plaça del Doctor Llorenç de la Flor", "Plaça del Llibertador Simón Bolívar", "Plaça del Rosari", "Plaça del Tribunal de les Aigües", "Plaça dels Homes de la Mar", "Plaça José María Orense", "Plaça Mestre Ripoll", "Plaça Pintor Anglada"];
+const UNIDADES=["7-40","7-50","7-51","7-52","Malva 50"];
+let sala=(new URLSearchParams(location.search).get('sala')||'cadencia A').trim()||'cadencia A';
+let recs=[], editId=null;
+
+const key=()=>'parte_noche_'+sala.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+const load=()=>{try{recs=JSON.parse(localStorage.getItem(key()))||[]}catch(e){recs=[]}};
+const persist=()=>{try{localStorage.setItem(key(),JSON.stringify(recs))}catch(e){toast('No se pudo guardar en el equipo',1)}};
+
+function wrapPayload(rec){
+  const clean={...rec};
+  delete clean.sbId;
+  return JSON.stringify({sala,record:clean});
+}
+function unwrapRow(row){
+  try{
+    const p=JSON.parse(row.texto);
+    if(!p||!p.record)return null;
+    return {...p.record,_sala:p.sala||'cadencia A',sbId:row.id};
+  }catch(_){return null}
+}
+
+async function syncFromSupabase(){
+  if(!sb)return;
+  const {data,error}=await sb.from('datos').select('id,created_at,texto').order('id',{ascending:true});
+  if(error){toast('Sin conexión con Supabase; usando datos locales',1);return}
+  const remote=(data||[]).map(unwrapRow).filter(x=>x&&x._sala===sala);
+  const map=new Map();
+  for(const r of remote)map.set(r.id,r);
+  for(const r of recs){
+    if(map.has(r.id)){
+      const rem=map.get(r.id);
+      if(!r.sbId&&rem.sbId)r.sbId=rem.sbId;
+      if((r.ts||0)>(rem.ts||0))map.set(r.id,r);
+    }else{
+      map.set(r.id,r);
+    }
+  }
+  recs=[...map.values()];
+  persist();
+  render();
+}
+
+async function pushRecordToSupabase(rec,isUpdate=false){
+  if(!sb)return;
+  const payload={texto:wrapPayload(rec)};
+  if(isUpdate&&rec.sbId){
+    const {error}=await sb.from('datos').update(payload).eq('id',rec.sbId);
+    if(error)toast('Guardado en local; error al actualizar en Supabase',1);
+    return;
+  }
+  const {data,error}=await sb.from('datos').insert(payload).select('id').single();
+  if(error){toast('Guardado en local; sin subir a Supabase',1);return}
+  if(data&&data.id){rec.sbId=data.id;persist()}
+}
+
+async function deleteRecordFromSupabase(rec){
+  if(!sb||!rec||!rec.sbId)return;
+  const {error}=await sb.from('datos').delete().eq('id',rec.sbId);
+  if(error)toast('Borrado en local; error al borrar en Supabase',1);
+}
+
+async function clearTurnoInSupabase(listToRemove){
+  if(!sb||!Array.isArray(listToRemove)||!listToRemove.length)return;
+  const ids=listToRemove.map(r=>r.sbId).filter(Boolean);
+  if(!ids.length)return;
+  const {error}=await sb.from('datos').delete().in('id',ids);
+  if(error)toast('Vaciado en local; error al borrar en Supabase',1);
+}
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fES=iso=>iso?iso.split('-').reverse().join('/'):'';
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2500)}
+function nowHM(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+function getUnidad(){return $('unidad').value==='__M'?$('unidadMan').value.trim():$('unidad').value}
+function setUnidad(v){const k=[...$('unidad').options].some(o=>o.value===v&&o.value!=='__M');$('unidad').value=k?v:'__M';$('unidadMan').value=k?'':v;$('unidadMan').style.display=k?'none':'block'}
+$('unidad').onchange=()=>{const m=$('unidad').value==='__M';$('unidadMan').style.display=m?'block':'none';if(m)$('unidadMan').focus()};
+
+function addInd(v=''){
+  const known=INDS.includes(v),w=document.createElement('div');w.style.marginBottom='8px';
+  w.innerHTML=`<div class="row"><select class="indsel"><option value="">-- Seleccionar indicativo --</option>${INDS.map(i=>`<option ${i===v?'selected':''}>${i}</option>`).join('')}<option value="__M" ${v&&!known?'selected':''}>Manual...</option></select></div><input class="indman" placeholder="Escribe el indicativo" value="${v&&!known?esc(v):''}" style="margin-top:4px;display:${v&&!known?'block':'none'}">`;
+  const sel=w.querySelector('select'),man=w.querySelector('.indman');
+  sel.onchange=()=>{man.style.display=sel.value==='__M'?'block':'none';if(sel.value==='__M')man.focus()};
+  if($('inds').children.length>=2){const b=document.createElement('button');b.type='button';b.className='fit sm dan';b.textContent='Quitar';b.onclick=()=>w.remove();w.firstChild.appendChild(b)}
+  $('inds').appendChild(w);
+}
+function setInds(list){$('inds').innerHTML='';const n=Math.max(2,list.length);for(let k=0;k<n;k++)addInd(list[k]||'')}
+const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
+
+const ROLES_FILIADO=["Reclamante","Propietario","Arrendatario","Implicado","Perjudicado","Conductor","Responsable","Trabajador","Testigo","Familiar","Víctima","Agresor","Pareja"];
+function renumberFiliados(){
+  [...$('filiadosContainer').children].forEach((card,idx)=>{
+    const t=card.querySelector('.filiado-tag');
+    if(t)t.textContent='Persona filiada #'+(idx+1);
+  });
+}
+function addFiliado(data={}){
+  const card=document.createElement('div');
+  card.className='filiado-card';
+  card.innerHTML=`
+    <div class="filiado-head">
+      <span class="filiado-tag">Persona filiada</span>
+      <button type="button" class="sm dan btn-del-fil">Quitar</button>
+    </div>
+    <label>Condición / Rol</label>
+    <select class="f-rol">
+      <option value="">-- Condición / Rol --</option>
+      ${ROLES_FILIADO.map(r=>`<option value="${esc(r)}" ${data.rol===r?'selected':''}>${esc(r)}</option>`).join('')}
+    </select>
+    <label>Nombre / Apellidos</label>
+    <input type="text" class="f-nombre" placeholder="Nombre y apellidos" value="${esc(data.nombre||'')}">
+    <label>DNI/ Nie/ Pasaporte</label>
+    <input type="text" class="f-doc" placeholder="DNI / NIE / Pasaporte" value="${esc(data.doc||'')}">
+    <label>Dirección</label>
+    <input type="text" class="f-dir" placeholder="Dirección" value="${esc(data.dir||'')}">
+    <label>Fecha nacimiento</label>
+    <input type="date" class="f-fnac" value="${esc(data.fnac||'')}">
+    <label>Teléfono</label>
+    <input type="tel" class="f-tel" placeholder="Teléfono" value="${esc(data.tel||'')}">
+  `;
+  card.querySelector('.btn-del-fil').onclick=()=>{card.remove();renumberFiliados()};
+  $('filiadosContainer').appendChild(card);
+  renumberFiliados();
+}
+function setFiliados(list){
+  $('filiadosContainer').innerHTML='';
+  if(Array.isArray(list)&&list.length)list.forEach(p=>addFiliado(p));
+}
+const getFiliados=()=>[...$('filiadosContainer').children].map(card=>({
+  rol:card.querySelector('.f-rol').value.trim(),
+  nombre:card.querySelector('.f-nombre').value.trim(),
+  doc:card.querySelector('.f-doc').value.trim(),
+  dir:card.querySelector('.f-dir').value.trim(),
+  fnac:card.querySelector('.f-fnac').value,
+  tel:card.querySelector('.f-tel').value.trim()
+})).filter(p=>p.rol||p.nombre||p.doc||p.dir||p.fnac||p.tel);
+
+function tipoDoc(v){
+  const d=String(v||'').toUpperCase().replace(/[\s.\-]/g,'');
+  if(!d)return '';
+  if(/^\d{8}[A-Z]$/.test(d))return 'DNI';
+  if(/^[XYZ]\d{7}[A-Z]$/.test(d))return 'NIE';
+  return 'Pasaporte';
+}
+function formatFiliadoTexto(p,idx){
+  const partes=[];
+  if(p.nombre)partes.push(p.nombre);
+  if(p.doc)partes.push(tipoDoc(p.doc)+': '+p.doc.toUpperCase());
+  if(p.fnac)partes.push('F.Nac: '+fES(p.fnac));
+  if(p.dir)partes.push('Dir: '+p.dir);
+  if(p.tel)partes.push('Tel: '+p.tel);
+  const rolLabel=p.rol||'Filiado';
+  return rolLabel+(partes.length?': '+partes.join(', '):'');
+}
+
+$('addFiliado').onclick=()=>addFiliado({});
+$('demoFiliado').onclick=()=>{
+  setFiliados([{
+    rol:'Implicado',
+    nombre:'Carlos Navarro Soler',
+    doc:'20485912T',
+    dir:'Carrer de Colón 28, pta. 4',
+    fnac:'1994-05-18',
+    tel:'645 882 190'
+  }]);
+  toast('Ejemplo de persona filiada cargado');
+};
+
+function resetForm(keepDate){
+  editId=null;$('edit').style.display='none';$('save').textContent='Guardar actuación';
+  if(!keepDate)$('fecha').value=today();
+  setUnidad('7-40');setInds([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
+  $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
+  setFiliados([]);
+}
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const inds=getInds();
+  if(!inds.length){toast('Indica al menos un indicativo',1);return}
+  const existing=editId?recs.find(x=>x.id===editId):null;
+  const calle=$('calle').value.trim(),portal=$('portal').value.trim();
+  const r={
+    id:editId||('r'+Date.now()),
+    sbId:existing?existing.sbId:undefined,
+    fechaISO:$('fecha').value,unidad:getUnidad(),indicativos:inds,calle,portal,
+    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||'--:--',
+    sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),
+    filiados:getFiliados(),ts:Date.now()
+  };
+  const wasEdit=Boolean(editId);
+  if(editId){recs=recs.map(x=>x.id===editId?r:x);toast('Actuación actualizada')}
+  else{recs.push(r);toast('Actuación guardada')}
+  persist();resetForm(true);render();
+  await pushRecordToSupabase(r,wasEdit);
+});
+$('limpiar').onclick=()=>{resetForm();toast('Formulario limpiado')};
+$('cancelEdit').onclick=()=>resetForm(true);
+$('hoy').onclick=()=>$('fecha').value=today();
+document.querySelectorAll('[data-now]').forEach(b=>b.onclick=()=>$(b.dataset.now).value=nowHM());
+$('addInd').onclick=()=>addInd('');
+$('actSel').onchange=e=>{if(e.target.value)$('act').value=e.target.value};
+
+function edit(id){
+  const r=recs.find(x=>x.id===id);if(!r)return;
+  editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);
+  $('calle').value=r.calle;$('portal').value=r.portal||'';$('hi').value=r.hi;$('hf').value=r.hf==='--:--'?'':r.hf;
+  $('sire').value=r.sire==='-'?'':r.sire;$('act').value=r.actuacion;$('actSel').value='';
+  setFiliados(r.filiados||[]);
+  $('edit').style.display='flex';$('save').textContent='Actualizar actuación';window.scrollTo({top:0,behavior:'smooth'});
+}
+let askCb=null;
+function ask(t,m,cb){$('mTitle').textContent=t;$('mText').textContent=m;askCb=cb;$('modal').classList.add('on')}
+function closeAsk(){$('modal').classList.remove('on');askCb=null}
+function del(id){
+  const target=recs.find(x=>x.id===id);
+  ask('¿Eliminar actuación?','Se borrará este registro del turno.',async ()=>{
+    recs=recs.filter(x=>x.id!==id);
+    persist();render();
+    toast('Actuación eliminada');
+    await deleteRecordFromSupabase(target);
+  });
+}
+
+function addDays(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const turnoDe=r=>r.hi<'12:00'?addDays(r.fechaISO,-1):r.fechaISO;
+const turnoAhora=()=>nowHM()<'12:00'?addDays(today(),-1):today();
+const turnoTxt=d=>'Noche '+fES(d)+' (21:45 a 06:15 del '+fES(addDays(d,1))+')';
+let turnoElegido=turnoAhora();
+const clave=r=>(r.hi<'12:00'?'1':'0')+r.hi;
+const sorted=()=>[...recs].sort((a,b)=>turnoDe(a).localeCompare(turnoDe(b))||clave(a).localeCompare(clave(b)));
+function fillTurnos(){
+  const set=new Set(recs.map(turnoDe));set.add(turnoAhora());
+  const ds=[...set].sort().reverse();
+  $('turnoSel').innerHTML='<option value="">Todos los turnos</option>'+ds.map(d=>`<option value="${d}">${esc(turnoTxt(d))}</option>`).join('');
+  $('turnoSel').value=(turnoElegido===''||set.has(turnoElegido))?turnoElegido:'';
+}
+$('turnoSel').onchange=e=>{turnoElegido=e.target.value;render()};
+function filtered(){
+  const q=norm($('q').value),u=$('fu').value,t=turnoElegido;
+  return sorted().filter(r=>{
+    const filStr=(r.filiados||[]).map((p,i)=>formatFiliadoTexto(p,i)).join(' ');
+    return (!t||turnoDe(r)===t)&&(!u||r.unidad===u)&&(!q||norm([r.unidad,r.indicativos.join(' '),r.lugar,r.sire,r.actuacion,filStr].join(' ')).includes(q));
+  });
+}
+function render(){
+  fillTurnos();
+  const list=filtered();
+  $('count').textContent=list.length===recs.length?recs.length+' registros':list.length+' de '+recs.length;
+  $('empty').style.display=recs.length?'none':'block';
+  $('tb').innerHTML=list.map(r=>{
+    const fils=r.filiados||[];
+    const filHtml=fils.length?`<div class="fil-in-act">${fils.map((p,i)=>`<div>${esc(formatFiliadoTexto(p,i))}</div>`).join('')}</div>`:'';
+    return `<tr><td class="nw">${fES(r.fechaISO)}</td><td><b>${esc(r.unidad)}</b></td><td>${esc(r.indicativos.join(' / '))}</td><td class="nw">${esc(r.hi)} - ${esc(r.hf)}</td><td>${esc(r.lugar)}</td><td>${esc(r.sire)}</td><td><div>${esc(r.actuacion)}</div>${filHtml}</td><td class="act nw"><button class="sm" onclick="edit('${r.id}')">Editar</button> <button class="sm dan" onclick="del('${r.id}')">Borrar</button></td></tr>`;
+  }).join('');
+}
+$('q').oninput=render;$('fu').onchange=render;
+
+function getPreviewRecords(){
+  const list=filtered();
+  if(list.length)return list;
+  const draftFils=getFiliados();
+  return [{
+    fechaISO:$('fecha').value||today(),
+    unidad:getUnidad()||'7-40',
+    indicativos:getInds().length?getInds():['17.472','22.924'],
+    lugar:($('calle').value.trim()||'Carrer de Colón')+($('portal').value.trim()?', '+$('portal').value.trim():''),
+    hi:$('hi').value||nowHM(),
+    hf:$('hf').value||'--:--',
+    sire:$('sire').value.trim()||'-',
+    actuacion:$('act').value.trim()||'Identificar persona sospechosa, sin nada pendiente',
+    filiados:draftFils.length?draftFils:[{
+      rol:'Conductor',
+      nombre:'Carlos Navarro Soler',
+      doc:'20485912T',
+      dir:'Carrer de Colón 28, pta. 4',
+      fnac:'1994-05-18',
+      tel:'645 882 190'
+    }]
+  }];
+}
+
+const LOGO_PLV_LEFT = "data:image/png;base64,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xhvnnHPOPfecM3fu3NWrVz/33HNLS0t33333Qw89tHHjRiFEx3F22mmn9vZ2h8729g586lOf+vznb/jqV786Pj7+0EMPNTU1dbR3PPnEEzMzMwcffHDbbbfduXN35swZp59+2pQpU8rl8o033njnnXdeffVVq9Z1Nze39PVlH3300ZtvvjkvK3/5y1+ePn365MmTly5d+uCDD46Pj7/22mvPPPOMlOLaa6/N5/P3338/n88/++yz11xzzQMPPHDmmWfOnTt3ZmbmhRde6O3tPXTo0NGHHnrgmWeeWbp0qVar3XrrrdOnT58+ffrMmTNbW1svu+yyH/3oR48//viZZ565evXqs88++4Ybbvjyl7+8du3alStXzpgx44UXXnj55Zc//elPf/CDH5xzzjl33HHHzTff/PTTT99yyy1f+cpXpqenL7vsstWrV7/66qt333331772taVLl952222nnnrqeeedt2TJktWrV7/yyiuffvrpn/70p9/5znfmzZv3oQ996MADDzzwwAO/8IUvfOELX3jjjTdeffXVqampn/zkJ7Nnz77jjjvuuuuu3/jGN2bMmPHJT37y+eef/8xnPnPeeedNnz790KFD119//Ysvvvj5z3/+L//yL/v6+t54442NGzfec889V1999dKlS//qr/7q8ccf/8Y3vnHJJZcsXrz4z3/+8/333/+1r31t0aJF3/72t88+++wXXnhh4cKFV1555ec+97nFixf/+Mc//tznPnfyySd/61vfOu+88y677LLFixcfeeSRN9100+mnn37hhRdOnjx5/vz53/jGNxYsWPDFL37x2Wef/eAHP3jFFVcsWLDghhtuuOqqq774xS/Omzdv0aJF//7v//7oo49+6Utf+upXv3r++ed/4xvfmDx58mWXXfbqq6/efPPN8+fP//KXvzxt2rT3ve99hJCvfe1rX//615988snf/va3zzzzzK997WsLFy6cPHny9ddff8MNN3z1q1/9whe+cNVVV/3TP/3Tv/7rv37lK1/57ne/e/zxxz/++OPf/va3v/GNb/zrv/7rN7/5zb/5m7/5xje+cd55533pS1/6whe+sHjx4k9/+tP77bfft771rRtuuOGWW275yU9+8oEPfOD4449/5JFHzjnnnJNOOulzn/vcz3/+8wsvvPDBBx+86667rr/++oceeuj3v//9eeedt3Dhwrvuuuvaa6/94he/eN555913332LFy/+4Ac/+Na3vnXggQd+5Stfueuuu+66664nn3zy/vvv/+53v/vRj37005/+9K677nrggQc+9rGPnXrqqeecc87HPvaxBx544LTTTjv55JMvuOCC+fPnH3TQQWecccb8+fNPPvnkI4888uCDD37yySfPPPPMo48++qijjjrggAPOOeecww8/fN68ebNnz/7Yxz724IMPnnHGGQ8//PDhhx9++umnH3roocccc8zhhx9++OGH33LLLZdccsnxxx9/6qmnnnfeeZ/4xCdOOOGEiRMnHnLIIUcccchhhx124IEHzp49+6ijjnr00UcfeeSRxx577JFHHvnv//7v448/fv78+Ycffvjpp58+Y8aM00477cQTTzzzzDNPPfXUU089dfLkyZ///OdPP/30ww8/vLi4eOqpp86dO/eQQw459NBDTzzxxHnz5p188slz5849+eSTzz///FNOOeXYY489+uijTzzxxBNOOGHu3LnHH3/8SSedtGTJktNOO+2kk0469dRTzz333KlTp37uc587+eSTjz766BNOOGHx4sUf/ehHTz311DPPPHPKKad8/vOfP/XUU08++eQDDzzw/PPPn3322SeeeOLnPvf5gw8+eP78+Z/73OeOOeaYo4466uijj/7oRz/60Y9+9Ktf/epXv/rVr3/961//+te/+c1vfvvb3z7ppJO+9a1vfeADH7jgggvOO++8L33pS6eeeuopp5yyZMmSww8//IMf/OB73/veaaeddtRRR332s5/96Ec/+tGPfnT66ad/4AMfOOmkk7785S9/8Ytf/OxnP/uJT3zik5/85Cc/+cmTTz75mGOOueyyy+bPn/+Nb3zjvPPO+9SnPnXppZd+6EMf+tSnPnXiiScuWrTo0ksvveiii/7+7/9+4cKF559//qWXXnr55Zdfdtll8+fPv+iii+bNm3f++edfdtllt9566yWXXHLjjTeeeuqpS5Ys+cQnPnHKKaccf/zxRx555Oc///mTTz552rRp3/ve9z7/+c8fffTRn/rUpz7xiU+ceOKJxx9//JFHHnnkkUcec8wxRx555HHHHXfIIYdcfPHFn/70p88//3xPT8/FF1986aWXHnrooYceeuiss846++yzP/nJT37+858/6aSTjj/++JNPPvnEE088+eSTjznmmOOOO+644w488MDjjz/++OOPf/jhhx988ME77rjjuOOOO/DAAw844IADzzzzwAMPOOmkk0488cQDDzzw+OOPn3322R/72MeOPPLIQw455KCDDjrooIPOOuuss88++xOf+MTJJ598+umnH3vsscd+5jOfOfnkkz/72c9+6lOf+tznPnfiiSfOmDFjxowZn/nMZ04//fTjjjvu+OOPP+SQQ04++eSPf/zjxx577LHHHrvoooveeuut008/feHChR/4wAe++93vfvKTn/ziF7/44Q9/+KMf/ehzn/vcP//zP3/84x//xje+8fGPf/zkJz/59Kc//dGPfvTJT37yq1/96oMf/OBXv/rVZz7zmTPOOONLX/rS5z73ufPOOw866KAjjzzyqKOO+sIXvvClL33pyCOP/MIXvvC5z33u2GOP/fjHP/7hD3/47W9/+5Of/ORpp512wQUXXHnllZ/+9KfPPffcN7/5za997WtXXHHFokWLjjrqqGOOOeaQQw459dRTzznnnJNPPrlYLB5zzDFHHHHEUUcddfjhhx911FGHH3740Ucf/cADD3zgAx/41Kc+dcYZZ3zgAx847bTTDjrooCOOOGLo0KFHHz30hS984bOf/eynPvWpT37ykx/72MeOPfbYo4466vOf/3xfX9/pp5++aNGiww477Oijjz755JOPOeaYo4466rOf/ewHPvCB884774wzzthtt90+9rGPfeADHzjrrLNOPfXUc84556ijjnr++ee//OUvf+lLXzrxxBOPO+64U0455ZRTTjnuuOMOP/zwI4444sADDzziiCPmzZt34IEHfuQjHznwwAOXLFlyyCGHHHLIIYceeuixxx573HHHfeQjH3nve9/74Q9/+NOf/vQnP/nJj370o+9+97uf+MQnPvKRj3zmM5/57Gc/e+yxx37qU5/63Oc+d/zxx3/uc5/75Cc/+bGPfeyMM844+eSTTz755JNPPunEE0885ZRT5s6d+/GPf/yUU075/Oc/f8YZZxxzzDFHHnnkIYcccvTRRx999NEHH3zwIYcccsABBxx77LFHHXXUIYcccsghhxx++OFHHHHEIYcccsABBxx00EGHH374oYce+oEPfOCwww477LDDDjnkkCOPPPKoo446/PDDzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE0888cQTzzzzzNNPP/3EE088
