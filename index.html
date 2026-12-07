@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Parte Noche VLC">
+<meta name="theme-color" content="#0d1119">
+<link rel="manifest" href="manifest.json">
+<title>Parte Operativo Valencia</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --bg:#0d1119;--card:#151b28;--line:#273148;--tx:#e8edf6;--mut:#8b97ad;--ac:#3b82f6;--ok:#34d399;--bad:#f87171
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;
+  padding-bottom:calc(20px + var(--sab));
+  background:var(--bg);color:var(--tx);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Arial,sans-serif
+}
+header{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:calc(12px + var(--sat)) 16px 12px;
+  background:var(--card);border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:5
+}
+h1{font-size:17px;margin:0}
+.tag{background:#3b82f633;color:#93c5fd;border:1px solid #3b82f666;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700;margin-left:8px}
+#clock{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.layout{display:grid;grid-template-columns:420px 1fr;gap:20px;padding:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card+.card{margin-top:14px}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:10px 0 4px}
+label:first-child{margin-top:0}
+input,select,textarea{
+  width:100%;background:var(--bg);color:var(--tx);
+  border:1px solid var(--line);border-radius:8px;
+  padding:9px 10px;font-size:16px;font-family:inherit
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:-1px}
+textarea{resize:vertical}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1;min-width:0}
+.row>.fit{flex:none}
+button{
+  background:#1d2740;color:var(--tx);border:1px solid var(--line);
+  border-radius:8px;padding:9px 13px;font:600 14px/1.2 inherit;cursor:pointer;
+  min-height:38px
+}
+button:active{transform:scale(0.99)}
+button:hover{background:#26335a}
+button.pri{background:var(--ac);border-color:var(--ac)}
+button.pri:hover{background:#2563eb}
+button.dan{color:var(--bad)}
+button.sm{padding:6px 10px;font-size:12px;min-height:32px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar input,.bar select{width:auto;flex:1;min-width:140px;font-size:14px}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+table{width:100%;border-collapse:collapse;min-width:680px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+th{font-size:12px;color:var(--mut);font-weight:600;background:var(--card)}
+td.nw{white-space:nowrap}
+.empty{text-align:center;color:var(--mut);padding:28px 12px}
+#toast{
+  position:fixed;bottom:calc(16px + var(--sab));left:16px;right:16px;max-width:420px;margin:0 auto;
+  background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);
+  padding:10px 14px;border-radius:8px;display:none;z-index:30;box-shadow:0 8px 24px #0008
+}
+#toast.err{border-left-color:var(--bad)}
+#edit{display:none;background:#f59e0b22;border:1px solid #f59e0b66;color:#fcd34d;border-radius:8px;padding:8px 10px;margin-bottom:12px;justify-content:space-between;align-items:center}
+.modal{display:none;position:fixed;inset:0;background:#000b;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.on{display:flex}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:360px;width:100%}
+.btnlink{display:block;text-align:center;text-decoration:none;background:#1d2740;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-weight:600;margin-bottom:8px}
+
+.filiados-box{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.filiados-actions-left{display:flex;justify-content:flex-start;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.filiado-card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px}
+.filiado-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.filiado-tag{font-size:12px;font-weight:700;color:#93c5fd}
+.filiado-card label{margin-top:8px}
+.filiado-card input,.filiado-card select{font-size:15px;padding:8px 10px}
+.fil-in-act{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:12px;color:#cbd5e1}
+
+.preview-box{max-width:580px}
+.a5-sheet{background:#ffffff;color:#000000;border-radius:6px;padding:14px 16px;margin:12px 0;box-shadow:0 10px 25px rgba(0,0,0,0.45);font-family:Arial,Helvetica,sans-serif}
+.ns-card{background:#ffffff;color:#000000;padding:4px 2px}
+.ns-header{display:grid;grid-template-columns:1fr 48px;align-items:center;gap:8px}
+.ns-right-logo{width:44px;height:auto;display:block;margin-left:auto}
+.ns-title-wrap{text-align:center}
+.ns-title{font-size:15px;font-weight:800;letter-spacing:0.3px;margin-bottom:6px}
+.ns-unidad-row{display:flex;align-items:flex-end;justify-content:center;gap:6px;font-size:12px;font-weight:800}
+.ns-line-field{display:inline-flex;align-items:flex-end;gap:4px;font-size:11.5px;white-space:nowrap}
+.ns-line-val{border-bottom:1px solid #000;min-width:52px;padding:0 4px 1px;font-weight:400;text-align:center;display:inline-block}
+.ns-row-meta{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;margin-top:8px;flex-wrap:wrap}
+.ns-gray-bar{height:13px;background:#808080;border:1.5px solid #262626;margin:7px 0 9px}
+.ns-row-loc{display:grid;grid-template-columns:1.8fr 0.9fr 0.85fr;gap:8px;align-items:flex-end}
+.ns-row-checks{display:flex;justify-content:space-between;align-items:center;margin:7px 14px 8px 4px;font-size:11.5px}
+.ns-chk{display:inline-block;width:11px;height:11px;border:1.2px solid #000;margin:0 4px;vertical-align:middle}
+.ns-lined-area{position:relative;margin-top:4px}
+.ns-ruled-line{height:19px;border-bottom:1.2px solid #000;font-size:11px;line-height:19px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ficha-cut-line{border-top:1.5px dashed #000;margin:12px 0;text-align:center;font-size:9px;color:#475569;line-height:0.1em}
+.ficha-cut-line span{background:#fff;padding:0 6px}
+
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr;gap:14px;padding:12px}
+  header{padding-left:12px;padding-right:12px}
+}
+@media print{
+  header,.form,.bar,td.act,th.act{display:none!important}
+  body{background:#fff;color:#000}
+  .card{border:0}
+  th,td{color:#000;border:1px solid #333}
+  th{position:static;background:#e2e8f0}
+  .fil-in-act{border-top:1px dashed #333;color:#000}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 style="display:inline">Parte Operativo Valencia</h1><span class="tag">TURNO: NOCHE</span></div>
+  <div id="clock"></div>
+</header>
+
+<div class="layout">
+  <section class="form">
+    <form id="f" class="card" autocomplete="off">
+      <div id="edit"><span>Editando actuación</span><button type="button" class="sm" id="cancelEdit">Cancelar</button></div>
+
+      <label for="fecha">Fecha</label>
+      <div class="row"><input type="date" id="fecha" required><button type="button" class="fit sm" id="hoy">Hoy</button></div>
+
+      <label for="unidad">Unidad / Patrulla</label>
+      <select id="unidad"><option>7-40</option><option>7-50</option><option>7-51</option><option>7-52</option><option>Malva 50</option><option value="__M">Manual...</option></select>
+      <input id="unidadMan" placeholder="Escribe la unidad o patrulla" style="display:none;margin-top:6px">
+
+      <label>Indicativos (mínimo 2)</label>
+      <div id="inds"></div>
+      <button type="button" class="sm" id="addInd" style="margin-top:6px">+ Añadir indicativo</button>
+
+      <label for="calle">Calle de Valencia</label>
+      <div class="row">
+        <input id="calle" list="dlCalle" placeholder="Escribe para buscar (Colón, Aragón, Manuel...)" required>
+        <button type="button" class="fit sm" id="geoCalle" title="Usar ubicación actual">📍 Ubicación</button>
+      </div>
+      <datalist id="dlCalle"></datalist>
+      <select id="calleSel" style="margin-top:6px"></select>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="sm" id="cargarCalles">Cargar callejero oficial de Valencia</button>
+        <button type="button" class="sm" id="importCalles">Importar archivo</button>
+        <input type="file" id="fileCalles" accept=".csv,.json,.txt" style="display:none">
+      </div>
+      <div id="callesInfo" style="color:var(--mut);font-size:12px;margin-top:4px"></div>
+
+      <label for="portal">Nº / portal / tramo (opcional)</label>
+      <input id="portal" placeholder="Ej. nº 14, esq. Colón">
+
+      <div class="row" style="margin-top:10px">
+        <div><label for="hi">Hora inicio (24h)</label><div class="row"><input type="time" id="hi" required><button type="button" class="fit sm" data-now="hi">Ahora</button></div></div>
+        <div><label for="hf">Hora fin (24h)</label><div class="row"><input type="time" id="hf"><button type="button" class="fit sm" data-now="hf">Ahora</button></div></div>
+      </div>
+
+      <label for="sire">Número SIRE</label>
+      <input id="sire" inputmode="numeric">
+
+      <label for="actSel">Actuación</label>
+      <select id="actSel">
+        <option value="">-- Seleccionar actuación --</option>
+        <option>Vigilancia discrepcional actos incívicos - sin novedad</option>
+        <option>Vigilancia discrepcional politoxicomanos - sin novedad</option>
+        <option>Vigilancia discrepcional centro de aves - sin novedad</option>
+        <option>Vigilancia ocio nocturno - sin novedad</option>
+        <option>Vigilancia vehículos mal estacionados - sin novedad</option>
+        <option>Moletias por ruido - Personada la patrulla se le indica de las molestias causadas cesando estos</option>
+        <option>Moletias por ruido - Personada la patrulla se le indica de la problematica, se realiza acta denuncia por contaminacion acustica</option>
+        <option>Moletias por ruido - Personada la patrulla no se observa a nadie en el lugar, tampoco se escucha nada</option>
+        <option>Salto de alarma edificio público, personada la patrulla no se observa nada anomalo</option>
+        <option>Botellon en vía pública, personada la patrulla no se observa a nadie en el lugar</option>
+        <option>Vehiculo obstaculando la circulación, personada la patrulla no se encuentra el vehiculo en el lugar</option>
+        <option>Persona en el suelo posiblemente en estado de embriaguez no responde, personada la patrulla no se observa a nadie en el lugar</option>
+        <option>Vehiculo estacionado en zona Vado, personada la patrulla no se encuentra el vehiculo en el lugar</option>
+        <option>Vehiculo estacionado en zona reservada para minusvalidos, personada la patrulla no se encuentra el vehiculo en el lugar</option>
+        <option>Protocolo vehiculos estacionados por acto festivo numero protocolo: </option>
+        <option>Identificación persona sospechosa, sin nada pendiente</option>
+      </select>
+      <textarea id="act" rows="3" required style="margin-top:6px" placeholder="Elige arriba o escribe libremente"></textarea>
+
+      <div class="filiados-box">
+        <label>Personas filiadas</label>
+        <div id="filiadosContainer"></div>
+        <div class="filiados-actions-left">
+          <button type="button" class="sm" id="addFiliado">+ Añadir persona filiada</button>
+          <button type="button" class="sm" id="demoFiliado">Ver ejemplo filiado</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:14px">
+        <button type="button" id="limpiar" class="fit">Limpiar</button>
+        <button type="submit" class="pri" id="save">Guardar actuación</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="bar">
+      <input id="q" placeholder="Filtrar por unidad, calle o SIRE...">
+      <select id="turnoSel"></select>
+      <select id="fu"><option value="">Todas las unidades</option></select>
+      <span id="count" style="color:var(--mut);font-size:13px"></span>
+    </div>
+    <div class="bar" style="margin-top:10px">
+      <button class="pri" id="pdf">Exportar PDF</button>
+      <button id="vistaFicha">Vista ficha / Imprimir</button>
+      <button id="pdfShare">Compartir PDF</button>
+      <button id="csv">Exportar CSV</button>
+      <button id="copy">Copiar parte</button>
+      <button id="print">Imprimir</button>
+      <button class="dan" id="clearAll" style="margin-left:auto">Vaciar turno</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Fecha</th><th>Unidad</th><th>Indicativos</th><th>Hora</th><th>Lugar</th><th>SIRE</th><th>Actuación</th><th class="act"></th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <div id="empty" class="empty" style="display:none">Todavía no hay actuaciones en este turno. Rellena el formulario y pulsa Guardar actuación.</div>
+  </section>
+</div>
+
+<div id="modal" class="modal"><div class="box"><h3 id="mTitle" style="margin:0 0 6px"></h3><p id="mText" style="color:var(--mut);margin:0 0 16px"></p><div class="row"><button type="button" id="mNo">Cancelar</button><button type="button" class="dan" id="mYes">Borrar</button></div></div></div>
+<div id="pdfModal" class="modal"><div class="box">
+  <h3 style="margin:0 0 6px">PDF listo</h3>
+  <p id="pdfName" style="color:var(--mut);margin:0 0 14px;word-break:break-all"></p>
+  <button type="button" class="pri" id="pdfShareBtn" style="width:100%;margin-bottom:8px">Guardar en Archivos / Compartir</button>
+  <a id="pdfOpen" class="btnlink" target="_blank" rel="noopener">Abrir PDF</a>
+  <a id="pdfDl" class="btnlink">Descargar</a>
+  <button type="button" id="pdfClose" style="width:100%">Cerrar</button>
+</div></div>
+
+<div id="fichaPreviewModal" class="modal">
+  <div class="box preview-box">
+    <h3 style="margin:0 0 4px">Vista previa de impresión (Ficha A5)</h3>
+    <p style="color:var(--mut);font-size:12px;margin:0 0 8px">Plantilla oficial NOTA DE SERVICIO PLV (2 notas por hoja A5).</p>
+    <div id="fichaPreviewContent" class="a5-sheet"></div>
+    <div class="row">
+      <button type="button" id="fichaPreviewClose">Cerrar</button>
+      <button type="button" class="pri" id="fichaPreviewPdf">Generar PDF A5</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+/* Supabase (tabla `datos`) + localStorage */
+const SUPABASE_URL='https://ngqtslgwdsheylvoavwr.supabase.co';
+const SUPABASE_KEY='sb_publishable_6KbSluEorCdma37xYIhNcQ_dzDONYyN';
+const SB_REST=`${SUPABASE_URL}/rest/v1/datos`;
+const sbHeaders=(extra={})=>({
+  'apikey':SUPABASE_KEY,
+  'Authorization':`Bearer ${SUPABASE_KEY}`,
+  'Content-Type':'application/json',
+  ...extra
+});
+
+const INDS=["17.472","22.924","21.562","21.742","21.671","22.559","814.125","22.749","23.233","814.145","814.119","814.141","21.697"];
+let CALLES=["Avinguda de Jesús Morante Borràs","Carrer d'Empar","Carrer de Colón","Carrer d'Aragó","Avinguda de Blasco Ibáñez","Passeig de l'Albereda","Carrer de la Reina","Carrer del Doctor Lluch","Avinguda del Port","Plaça de l'Ajuntament"];
+const UNIDADES=["7-40","7-50","7-51","7-52","Malva 50"];
+let sala=(new URLSearchParams(location.search).get('sala')||'cadencia A').trim()||'cadencia A';
+let recs=[], editId=null;
+
+const key=()=>'parte_noche_'+sala.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+const load=()=>{try{recs=JSON.parse(localStorage.getItem(key()))||[]}catch(e){recs=[]}};
+const persist=()=>{try{localStorage.setItem(key(),JSON.stringify(recs))}catch(e){toast('No se pudo guardar en el equipo',1)}};
+
+function wrapPayload(rec){
+  const clean={...rec};
+  delete clean.sbId;
+  return JSON.stringify({sala,record:clean});
+}
+function unwrapRow(row){
+  try{
+    const p=JSON.parse(row.texto);
+    if(!p||!p.record)return null;
+    return {...p.record,_sala:p.sala||'cadencia A',sbId:row.id};
+  }catch(_){return null}
+}
+
+async function syncFromSupabase(){
+  try{
+    const res=await fetch(`${SB_REST}?select=id,created_at,texto&order=id.asc`,{headers:sbHeaders()});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    const remote=(data||[]).map(unwrapRow).filter(x=>x&&x._sala===sala);
+    const map=new Map();
+    for(const r of remote)map.set(r.id,r);
+    for(const r of recs){
+      if(map.has(r.id)){
+        const rem=map.get(r.id);
+        if(!r.sbId&&rem.sbId)r.sbId=rem.sbId;
+        if((r.ts||0)>(rem.ts||0))map.set(r.id,r);
+      }else{
+        map.set(r.id,r);
+      }
+    }
+    recs=[...map.values()];
+    persist();
+    render();
+  }catch(_){
+    toast('Modo local activo (sin conexión con Supabase)',1);
+  }
+}
+
+async function pushRecordToSupabase(rec,isUpdate=false){
+  const body=JSON.stringify({texto:wrapPayload(rec)});
+  try{
+    if(isUpdate&&rec.sbId){
+      const res=await fetch(`${SB_REST}?id=eq.${encodeURIComponent(rec.sbId)}`,{
+        method:'PATCH',
+        headers:sbHeaders({'Prefer':'return=minimal'}),
+        body
+      });
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      return;
+    }
+    const res=await fetch(SB_REST,{
+      method:'POST',
+      headers:sbHeaders({'Prefer':'return=representation'}),
+      body
+    });
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const rows=await res.json();
+    if(Array.isArray(rows)&&rows[0]&&rows[0].id){
+      rec.sbId=rows[0].id;
+      persist();
+    }
+  }catch(_){
+    toast('Guardado en local; pendiente de sincronizar con Supabase',1);
+  }
+}
+
+async function deleteRecordFromSupabase(rec){
+  if(!rec||!rec.sbId)return;
+  try{
+    const res=await fetch(`${SB_REST}?id=eq.${encodeURIComponent(rec.sbId)}`,{
+      method:'DELETE',
+      headers:sbHeaders({'Prefer':'return=minimal'})
+    });
+    if(!res.ok)throw new Error('HTTP '+res.status);
+  }catch(_){
+    toast('Borrado en local; error al borrar en Supabase',1);
+  }
+}
+
+async function clearTurnoInSupabase(listToRemove){
+  const ids=(listToRemove||[]).map(r=>r.sbId).filter(Boolean);
+  if(!ids.length)return;
+  try{
+    const res=await fetch(`${SB_REST}?id=in.(${ids.map(encodeURIComponent).join(',')})`,{
+      method:'DELETE',
+      headers:sbHeaders({'Prefer':'return=minimal'})
+    });
+    if(!res.ok)throw new Error('HTTP '+res.status);
+  }catch(_){
+    toast('Vaciado en local; error al borrar en Supabase',1);
+  }
+}
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fES=iso=>iso?iso.split('-').reverse().join('/'):'';
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2500)}
+function nowHM(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+function getUnidad(){return $('unidad').value==='__M'?$('unidadMan').value.trim():$('unidad').value}
+function setUnidad(v){const k=[...$('unidad').options].some(o=>o.value===v&&o.value!=='__M');$('unidad').value=k?v:'__M';$('unidadMan').value=k?'':v;$('unidadMan').style.display=k?'none':'block'}
+$('unidad').onchange=()=>{const m=$('unidad').value==='__M';$('unidadMan').style.display=m?'block':'none';if(m)$('unidadMan').focus()};
+
+function addInd(v=''){
+  const known=INDS.includes(v),w=document.createElement('div');w.style.marginBottom='8px';
+  w.innerHTML=`<div class="row"><select class="indsel"><option value="">-- Seleccionar indicativo --</option>${INDS.map(i=>`<option ${i===v?'selected':''}>${i}</option>`).join('')}<option value="__M" ${v&&!known?'selected':''}>Manual...</option></select></div><input class="indman" placeholder="Escribe el indicativo" value="${v&&!known?esc(v):''}" style="margin-top:4px;display:${v&&!known?'block':'none'}">`;
+  const sel=w.querySelector('select'),man=w.querySelector('.indman');
+  sel.onchange=()=>{man.style.display=sel.value==='__M'?'block':'none';if(sel.value==='__M')man.focus()};
+  if($('inds').children.length>=2){const b=document.createElement('button');b.type='button';b.className='fit sm dan';b.textContent='Quitar';b.onclick=()=>w.remove();w.firstChild.appendChild(b)}
+  $('inds').appendChild(w);
+}
+function setInds(list){$('inds').innerHTML='';const n=Math.max(2,list.length);for(let k=0;k<n;k++)addInd(list[k]||'')}
+const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
+
+const ROLES_FILIADO=["Reclamante","Propietario","Arrendatario","Implicado","Perjudicado","Conductor","Responsable","Trabajador","Testigo","Familiar","Víctima","Agresor","Pareja"];
+function renumberFiliados(){
+  [...$('filiadosContainer').children].forEach((card,idx)=>{
+    const t=card.querySelector('.filiado-tag');
+    if(t)t.textContent='Persona filiada #'+(idx+1);
+  });
+}
+function addFiliado(data={}){
+  const card=document.createElement('div');
+  card.className='filiado-card';
+  card.innerHTML=`
+    <div class="filiado-head">
+      <span class="filiado-tag">Persona filiada</span>
+      <button type="button" class="sm dan btn-del-fil">Quitar</button>
+    </div>
+    <label>Condición / Rol</label>
+    <select class="f-rol">
+      <option value="">-- Condición / Rol --</option>
+      ${ROLES_FILIADO.map(r=>`<option value="${esc(r)}" ${data.rol===r?'selected':''}>${esc(r)}</option>`).join('')}
+    </select>
+    <label>Nombre / Apellidos</label>
+    <input type="text" class="f-nombre" placeholder="Nombre y apellidos" value="${esc(data.nombre||'')}">
+    <label>DNI/ Nie/ Pasaporte</label>
+    <input type="text" class="f-doc" placeholder="DNI / NIE / Pasaporte" value="${esc(data.doc||'')}">
+    <label>Dirección</label>
+    <input type="text" class="f-dir" placeholder="Dirección" value="${esc(data.dir||'')}">
+    <label>Fecha nacimiento</label>
+    <input type="date" class="f-fnac" value="${esc(data.fnac||'')}">
+    <label>Teléfono</label>
+    <input type="tel" class="f-tel" placeholder="Teléfono" value="${esc(data.tel||'')}">
+  `;
+  card.querySelector('.btn-del-fil').onclick=()=>{card.remove();renumberFiliados()};
+  $('filiadosContainer').appendChild(card);
+  renumberFiliados();
+}
+function setFiliados(list){
+  $('filiadosContainer').innerHTML='';
+  if(Array.isArray(list)&&list.length)list.forEach(p=>addFiliado(p));
+}
+const getFiliados=()=>[...$('filiadosContainer').children].map(card=>({
+  rol:card.querySelector('.f-rol').value.trim(),
+  nombre:card.querySelector('.f-nombre').value.trim(),
+  doc:card.querySelector('.f-doc').value.trim(),
+  dir:card.querySelector('.f-dir').value.trim(),
+  fnac:card.querySelector('.f-fnac').value,
+  tel:card.querySelector('.f-tel').value.trim()
+})).filter(p=>p.rol||p.nombre||p.doc||p.dir||p.fnac||p.tel);
+
+function tipoDoc(v){
+  const d=String(v||'').toUpperCase().replace(/[\s.\-]/g,'');
+  if(!d)return '';
+  if(/^\d{8}[A-Z]$/.test(d))return 'DNI';
+  if(/^[XYZ]\d{7}[A-Z]$/.test(d))return 'NIE';
+  return 'Pasaporte';
+}
+function formatFiliadoTexto(p){
+  const partes=[];
+  if(p.nombre)partes.push(p.nombre);
+  if(p.doc)partes.push(tipoDoc(p.doc)+': '+p.doc.toUpperCase());
+  if(p.fnac)partes.push('F.Nac: '+fES(p.fnac));
+  if(p.dir)partes.push('Dir: '+p.dir);
+  if(p.tel)partes.push('Tel: '+p.tel);
+  const rolLabel=p.rol||'Filiado';
+  return rolLabel+(partes.length?': '+partes.join(', '):'');
+}
+
+$('addFiliado').onclick=()=>addFiliado({});
+$('demoFiliado').onclick=()=>{
+  setFiliados([{rol:'Implicado',nombre:'Carlos Navarro Soler',doc:'20485912T',dir:'Carrer de Colón 28, pta. 4',fnac:'1994-05-18',tel:'645 882 190'}]);
+  toast('Ejemplo de persona filiada cargado');
+};
+
+function resetForm(keepDate){
+  editId=null;$('edit').style.display='none';$('save').textContent='Guardar actuación';
+  if(!keepDate)$('fecha').value=today();
+  setUnidad('7-40');setInds([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
+  $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
+  setFiliados([]);
+}
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const inds=getInds();
+  if(!inds.length){toast('Indica al menos un indicativo',1);return}
+  const existing=editId?recs.find(x=>x.id===editId):null;
+  const calle=$('calle').value.trim(),portal=$('portal').value.trim();
+  const r={
+    id:editId||('r'+Date.now()),
+    sbId:existing?existing.sbId:undefined,
+    fechaISO:$('fecha').value,unidad:getUnidad(),indicativos:inds,calle,portal,
+    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||'--:--',
+    sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),
+    filiados:getFiliados(),ts:Date.now()
+  };
+  const wasEdit=Boolean(editId);
+  if(editId){recs=recs.map(x=>x.id===editId?r:x);toast('Actuación actualizada')}
+  else{recs.push(r);toast('Actuación guardada')}
+  persist();resetForm(true);render();
+  await pushRecordToSupabase(r,wasEdit);
+});
+$('limpiar').onclick=()=>{resetForm();toast('Formulario limpiado')};
+$('cancelEdit').onclick=()=>resetForm(true);
+$('hoy').onclick=()=>$('fecha').value=today();
+document.querySelectorAll('[data-now]').forEach(b=>b.onclick=()=>$(b.dataset.now).value=nowHM());
+$('addInd').onclick=()=>addInd('');
+$('actSel').onchange=e=>{if(e.target.value)$('act').value=e.target.value};
+
+function edit(id){
+  const r=recs.find(x=>x.id===id);if(!r)return;
+  editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);
+  $('calle').value=r.calle;$('portal').value=r.portal||'';$('hi').value=r.hi;$('hf').value=r.hf==='--:--'?'':r.hf;
+  $('sire').value=r.sire==='-'?'':r.sire;$('act').value=r.actuacion;$('actSel').value='';
+  setFiliados(r.filiados||[]);
+  $('edit').style.display='flex';$('save').textContent='Actualizar actuación';window.scrollTo({top:0,behavior:'smooth'});
+}
+let askCb=null;
+function ask(t,m,cb){$('mTitle').textContent=t;$('mText').textContent=m;askCb=cb;$('modal').classList.add('on')}
+function closeAsk(){$('modal').classList.remove('on');askCb=null}
+function del(id){
+  const target=recs.find(x=>x.id===id);
+  ask('¿Eliminar actuación?','Se borrará este registro del turno.',async ()=>{
+    recs=recs.filter(x=>x.id!==id);
+    persist();render();
+    toast('Actuación eliminada');
+    await deleteRecordFromSupabase(target);
+  });
+}
+
+function addDays(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const turnoDe=r=>r.hi<'12:00'?addDays(r.fechaISO,-1):r.fechaISO;
+const turnoAhora=()=>nowHM()<'12:00'?addDays(today(),-1):today();
+const turnoTxt=d=>'Noche '+fES(d)+' (21:45 a 06:15 del '+fES(addDays(d,1))+')';
+let turnoElegido=turnoAhora();
+const clave=r=>(r.hi<'12:00'?'1':'0')+r.hi;
+const sorted=()=>[...recs].sort((a,b)=>turnoDe(a).localeCompare(turnoDe(b))||clave(a).localeCompare(clave(b)));
+function fillTurnos(){
+  const set=new Set(recs.map(turnoDe));set.add(turnoAhora());
+  const ds=[...set].sort().reverse();
+  $('turnoSel').innerHTML='<option value="">Todos los turnos</option>'+ds.map(d=>`<option value="${d}">${esc(turnoTxt(d))}</option>`).join('');
+  $('turnoSel').value=(turnoElegido===''||set.has(turnoElegido))?turnoElegido:'';
+}
+$('turnoSel').onchange=e=>{turnoElegido=e.target.value;render()};
+function filtered(){
+  const q=norm($('q').value),u=$('fu').value,t=turnoElegido;
+  return sorted().filter(r=>{
+    const filStr=(r.filiados||[]).map(formatFiliadoTexto).join(' ');
+    return (!t||turnoDe(r)===t)&&(!u||r.unidad===u)&&(!q||norm([r.unidad,r.indicativos.join(' '),r.lugar,r.sire,r.actuacion,filStr].join(' ')).includes(q));
+  });
+}
+function render(){
+  fillTurnos();
+  const list=filtered();
+  $('count').textContent=list.length===recs.length?recs.length+' registros':list.length+' de '+recs.length;
+  $('empty').style.display=recs.length?'none':'block';
+  $('tb').innerHTML=list.map(r=>{
+    const fils=r.filiados||[];
+    const filHtml=fils.length?`<div class="fil-in-act">${fils.map(p=>`<div>${esc(formatFiliadoTexto(p))}</div>`).join('')}</div>`:'';
+    return `<tr><td class="nw">${fES(r.fechaISO)}</td><td><b>${esc(r.unidad)}</b></td><td>${esc(r.indicativos.join(' / '))}</td><td class="nw">${esc(r.hi)} - ${esc(r.hf)}</td><td>${esc(r.lugar)}</td><td>${esc(r.sire)}</td><td><div>${esc(r.actuacion)}</div>${filHtml}</td><td class="act nw"><button class="sm" onclick="edit('${r.id}')">Editar</button> <button class="sm dan" onclick="del('${r.id}')">Borrar</button></td></tr>`;
+  }).join('');
+}
+$('q').oninput=render;$('fu').onchange=render;
+
+function splitIntoRuledLines(text,maxChars){
+  const out=[];
+  for(const p of String(text||'').split(/\r?\n/)){
+    const words=p.trim().split(/\s+/).filter(Boolean);
+    if(!words.length)continue;
+    let line='';
+    for(const w of words){
+      if(!line)line=w;
+      else if((line+' '+w).length<=maxChars)line+=' '+w;
+      else{out.push(line);line=w}
+    }
+    if(line)out.push(line);
+  }
+  return out;
+}
+function buildNotaBodyLines(r,maxChars){
+  const lines=splitIntoRuledLines(r.actuacion||'',maxChars);
+  for(const p of (r.filiados||[]))lines.push(...splitIntoRuledLines(formatFiliadoTexto(p),maxChars));
+  return lines;
+}
+function getPreviewRecords(){
+  const list=filtered();
+  if(list.length)return list;
+  return [{
+    fechaISO:$('fecha').value||today(),
+    unidad:getUnidad()||'7-40',
+    indicativos:getInds().length?getInds():['17.472','22.924'],
+    lugar:($('calle').value.trim()||'Carrer de Colón')+($('portal').value.trim()?', '+$('portal').value.trim():''),
+    hi:$('hi').value||nowHM(),
+    hf:$('hf').value||'--:--',
+    sire:$('sire').value.trim()||'-',
+    actuacion:$('act').value.trim()||'Identificación persona sospechosa, sin nada pendiente',
+    filiados:getFiliados()
+  }];
+}
+function openFichaPreview(){
+  const sample=getPreviewRecords().slice(0,2);
+  $('fichaPreviewContent').innerHTML=sample.map((r,idx)=>{
+    const polStr=(r.indicativos||[]).join(' / ');
+    const hfStr=(r.hf&&r.hf!=='--:--')?r.hf:'';
+    const sireStr=(r.sire&&r.sire!=='-')?r.sire:'';
+    const rawLines=buildNotaBodyLines(r,74);
+    const ruledHtml=Array.from({length:10},(_,i)=>`<div class="ns-ruled-line">${esc(rawLines[i]||'')}</div>`).join('');
+    const sep=idx===0&&sample.length>1?'<div class="ficha-cut-line"><span>✂ CORTE NOTA A5</span></div>':'';
+    return `
+      <div class="ns-card">
+        <div class="ns-header">
+          <div class="ns-title-wrap">
+            <div class="ns-title">NOTA DE SERVICIO</div>
+            <div class="ns-unidad-row"><span>SIRE:</span><span class="ns-line-val" style="min-width:95px">${esc(sireStr)}</span></div>
+          </div>
+          <div style="font-size:11px;font-weight:800;text-align:right">PLV</div>
+        </div>
+        <div class="ns-row-meta">
+          <div class="ns-line-field"><span>Indicativo:</span><span class="ns-line-val">${esc(r.unidad)}</span></div>
+          <div class="ns-line-field"><span>Turno:</span><span class="ns-line-val">NOCHE</span></div>
+          <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:90px">${esc(polStr)}</span></div>
+          <div class="ns-line-field"><span>Dia:</span><span class="ns-line-val">${esc(fES(r.fechaISO))}</span></div>
+        </div>
+        <div class="ns-gray-bar"></div>
+        <div class="ns-row-loc">
+          <div class="ns-line-field" style="width:100%"><span>Calle:</span><span class="ns-line-val" style="flex:1;text-align:left">${esc(r.lugar)}</span></div>
+          <div class="ns-line-field"><span>Hora Inicio:</span><span class="ns-line-val">${esc(r.hi)}</span></div>
+          <div class="ns-line-field"><span>Hora Fin:</span><span class="ns-line-val">${esc(hfStr)}</span></div>
+        </div>
+        <div class="ns-row-checks">
+          <div><span class="ns-chk"></span> Comunicado a POLO</div>
+          <div>Genera Horas Extras: SI <span class="ns-chk"></span></div>
+        </div>
+        <div class="ns-lined-area">${ruledHtml}</div>
+      </div>${sep}`;
+  }).join('');
+  $('fichaPreviewModal').classList.add('on');
+}
+
+function nombreBase(){
+  const f=d=>d.split('-').reverse().join('-');
+  return turnoElegido?'Parte de servicios '+f(turnoElegido)+' (turno 21.45-06.15)':'Parte de servicios (todos los turnos)';
+}
+let pdfUrl=null,pdfFile=null;
+function mostrarPDF(blob,nombre){
+  if(pdfUrl)URL.revokeObjectURL(pdfUrl);
+  pdfUrl=URL.createObjectURL(blob);pdfFile=new File([blob],nombre,{type:'application/pdf'});
+  $('pdfName').textContent=nombre;$('pdfOpen').href=pdfUrl;$('pdfDl').href=pdfUrl;$('pdfDl').download=nombre;
+  $('pdfModal').classList.add('on');
+}
+function exportPDF(share){
+  const list=filtered();
+  if(!list.length){toast('No hay actuaciones para exportar',1);return}
+  if(!window.jspdf){toast('No se cargó jsPDF',1);return}
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  doc.setFontSize(13);
+  doc.text('PARTE OPERATIVO VALENCIA - TURNO NOCHE',14,15);
+  doc.setFontSize(9);
+  doc.text(turnoElegido?turnoTxt(turnoElegido):'Todos los turnos',14,21);
+  doc.autoTable({
+    startY:25,
+    head:[['Fecha','Unidad','Indicativos','Hora','Lugar','SIRE','Actuación / Filiados']],
+    body:list.map(r=>{
+      const fils=(r.filiados||[]).map(formatFiliadoTexto).join('\n');
+      return [fES(r.fechaISO),r.unidad,(r.indicativos||[]).join(' / '),`${r.hi} - ${r.hf}`,r.lugar,r.sire,r.actuacion+(fils?'\n'+fils:'')];
+    }),
+    styles:{fontSize:8,cellPadding:2}
+  });
+  const blob=doc.output('blob'),nombre=nombreBase()+'.pdf';
+  const file=new File([blob],nombre,{type:'application/pdf'});
+  if(share&&navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:nombre}).catch(()=>{});
+    return;
+  }
+  mostrarPDF(blob,nombre);
+}
+function exportCSV(){
+  const list=filtered();if(!list.length){toast('No hay actuaciones para exportar',1);return}
+  const h=['Fecha','Turno','Unidad','Indicativos','Hora inicio','Hora fin','Lugar','SIRE','Actuación','Personas filiadas'];
+  const rows=list.map(r=>{
+    const filStr=(r.filiados||[]).map(formatFiliadoTexto).join(' // ');
+    return [fES(r.fechaISO),'NOCHE',r.unidad,r.indicativos.join(' / '),r.hi,r.hf,r.lugar,r.sire,r.actuacion.replace(/\r?\n/g,' '),filStr].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';');
+  });
+  const blob=new Blob(['\uFEFF'+[h.join(';'),...rows].join('\n')],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombreBase()+'.csv';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('CSV descargado');
+}
+function copyParte(){
+  const list=filtered();if(!list.length){toast('No hay actuaciones para copiar',1);return}
+  const txt=['PARTE OPERATIVO VALENCIA - TURNO: NOCHE','',...list.map((r,i)=>{
+    let line=`${i+1}. ${fES(r.fechaISO)} | Unidad ${r.unidad} | Indicativos ${r.indicativos.join(' / ')}\n   Hora: ${r.hi} - ${r.hf} | SIRE: ${r.sire}\n   Lugar: ${r.lugar}\n   Actuación: ${r.actuacion}`;
+    if(r.filiados&&r.filiados.length)line+='\n   '+r.filiados.map(formatFiliadoTexto).join('\n   ');
+    return line;
+  })].join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Parte copiado')).catch(()=>toast('No se pudo copiar',1));
+}
+
+$('pdf').onclick=()=>exportPDF(false);
+$('vistaFicha').onclick=openFichaPreview;
+$('fichaPreviewClose').onclick=()=>$('fichaPreviewModal').classList.remove('on');
+$('fichaPreviewPdf').onclick=()=>{$('fichaPreviewModal').classList.remove('on');exportPDF(false)};
+$('pdfShare').onclick=()=>exportPDF(true);
+$('csv').onclick=exportCSV;$('copy').onclick=copyParte;$('print').onclick=()=>window.print();
+$('clearAll').onclick=()=>{
+  if(!recs.length){toast('No hay actuaciones que borrar',1);return}
+  const toRemove=recs.filter(r=>!turnoElegido||turnoDe(r)===turnoElegido);
+  ask('¿Vaciar turno?','Se eliminarán '+toRemove.length+' actuaciones de "'+sala+'".',async ()=>{
+    const idsSet=new Set(toRemove.map(r=>r.id));
+    recs=recs.filter(r=>!idsSet.has(r.id));
+    persist();render();
+    toast('Turno vaciado');
+    await clearTurnoInSupabase(toRemove);
+  });
+};
+$('mNo').onclick=closeAsk;
+$('pdfClose').onclick=()=>$('pdfModal').classList.remove('on');
+$('pdfShareBtn').onclick=()=>{
+  if(pdfFile&&navigator.canShare&&navigator.canShare({files:[pdfFile]}))navigator.share({files:[pdfFile],title:'Parte de servicios'}).catch(()=>{});
+  else toast('Abre el PDF y usa Compartir',1);
+};
+$('mYes').onclick=()=>{const f=askCb;closeAsk();if(f)f()};
+
+function fillCalles(){
+  $('calleSel').innerHTML='<option value="">-- Elegir calle del desplegable ('+CALLES.length+') --</option>'+CALLES.map(c=>`<option>${esc(c)}</option>`).join('');
+  $('dlCalle').innerHTML=CALLES.map(c=>`<option value="${esc(c)}">`).join('');
+  $('callesInfo').textContent=CALLES.length+' vías cargadas';
+}
+$('calleSel').onchange=e=>{if(e.target.value)$('calle').value=e.target.value};
+$('cargarCalles').onclick=async()=>{
+  try{
+    const res=await fetch('https://mapas.valencia.es/lanzadera/opendata/vias/csv');
+    if(!res.ok)throw new Error();
+    const txt=await res.text();
+    const set=new Set();
+    for(const line of txt.split(/\r?\n/).slice(1)){
+      const cols=line.split(',');
+      const nom=(cols[2]||cols[1]||cols[0]||'').replace(/^"|"$/g,'').trim();
+      if(nom.length>2)set.add(nom);
+    }
+    if(set.size>20){
+      CALLES=[...set].sort((a,b)=>a.localeCompare(b,'es'));
+      fillCalles();toast('Callejero cargado ('+CALLES.length+' vías)');return;
+    }
+  }catch(_){}
+  toast('No se pudo descargar el callejero en línea',1);
+};
+$('importCalles').onclick=()=>$('fileCalles').click();
+$('fileCalles').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  const lines=(await file.text()).split(/\r?\n/).map(x=>x.replace(/^"|"$/g,'').trim()).filter(Boolean);
+  if(lines.length){CALLES=[...new Set(lines)].sort((a,b)=>a.localeCompare(b,'es'));fillCalles();toast('Importadas '+CALLES.length+' calles')}
+};
+
+$('geoCalle').onclick=()=>{
+  if(!navigator.geolocation){toast('Geolocalización no disponible',1);return}
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    try{
+      const {latitude:lat,longitude:lon}=pos.coords;
+      const res=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=es`);
+      const data=await res.json();
+      const via=data.address&&(data.address.road||data.address.pedestrian||data.address.square)||'';
+      if(via){$('calle').value=via;toast('Ubicación: '+via)}
+      else toast('No se detectó calle',1);
+    }catch(_){toast('Error al obtener calle',1)}
+  },()=>toast('Permiso de ubicación denegado',1));
+};
+
+$('fu').innerHTML='<option value="">Todas las unidades</option>'+UNIDADES.map(u=>`<option>${esc(u)}</option>`).join('');
+
+function tick(){
+  const d=new Date();
+  $('clock').textContent=d.toLocaleDateString('es-ES',{weekday:'short',day:'2-digit',month:'2-digit'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+tick();setInterval(tick,1000);
+$('fecha').value=today();
+$('hi').value=nowHM();
+setInds([]);
+fillCalles();
+load();
+render();
+syncFromSupabase();
+</script>
+</body>
+</html>
