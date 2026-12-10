@@ -367,6 +367,15 @@ td.nw{white-space:nowrap}
       </select>
       <textarea id="act" rows="3" required style="margin-top:6px" placeholder="Elige arriba o escribe libremente"></textarea>
 
+      <div class="row" style="margin-top:10px">
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+          <input type="checkbox" id="comPolo" style="width:auto"> Comunicado a POLO
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+          <input type="checkbox" id="horasExtra" style="width:auto"> Genera Horas Extras: SI
+        </label>
+      </div>
+
       <!-- Opción debajo de actuación para añadir personas filiadas (botón a la izquierda) -->
       <div class="filiados-box">
         <label>Personas filiadas</label>
@@ -640,6 +649,7 @@ function resetForm(keepDate){
   if(!keepDate)$('fecha').value=today();
   setUnidad('7-40');setInds([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
   $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
+  $('comPolo').checked=false;$('horasExtra').checked=false;
   setFiliados([]);
 }
 $('f').addEventListener('submit',async e=>{
@@ -649,7 +659,7 @@ $('f').addEventListener('submit',async e=>{
   if(!inds.length){toast('Indica al menos un indicativo',1);return}
   const calle=$('calle').value.trim(),portal=$('portal').value.trim();
   const r={id:editId||('r'+Date.now()),fechaISO:$('fecha').value,unidad:getUnidad(),indicativos:inds,calle,portal,
-    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||'--:--',sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),filiados:getFiliados(),ts:Date.now()};
+    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||'--:--',sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),comPolo:$('comPolo').checked,horasExtra:$('horasExtra').checked,filiados:getFiliados(),ts:Date.now()};
   if(editId){recs=recs.map(x=>x.id===editId?r:x);toast('Actuación actualizada')}else{recs.push(r);toast('Actuación guardada')}
   await persist();resetForm(true);render();
 });
@@ -665,6 +675,7 @@ function edit(id){
   editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);
   $('calle').value=r.calle;$('portal').value=r.portal||'';$('hi').value=r.hi;$('hf').value=r.hf==='--:--'?'':r.hf;
   $('sire').value=r.sire==='-'?'':r.sire;$('act').value=r.actuacion;$('actSel').value='';
+  $('comPolo').checked=!!r.comPolo;$('horasExtra').checked=!!r.horasExtra;
   setFiliados(r.filiados||[]);
   $('edit').style.display='flex';$('save').textContent='Actualizar actuación';window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -721,6 +732,8 @@ function getPreviewRecords(){
     hi:$('hi').value||nowHM(),
     hf:$('hf').value||'--:--',
     sire:$('sire').value.trim()||'-',
+    comPolo:$('comPolo').checked,
+    horasExtra:$('horasExtra').checked,
     actuacion:$('act').value.trim()||'Identificar persona sospechosa, sin nada pendiente',
     filiados:draftFils.length?draftFils:[{
       rol:'Conductor',
@@ -776,7 +789,8 @@ function openFichaPreview(){
     const hfStr=(r.hf&&r.hf!=='--:--')?r.hf:'';
     const sireStr=(r.sire&&r.sire!=='-')?r.sire:'';
     const rawLines=buildNotaBodyLines(r, 74);
-    const ruledHtml=Array.from({length:10},(_,i)=>`<div class="ns-ruled-line">${esc(rawLines[i]||'')}</div>`).join('');
+    const totalLines=Math.max(10, rawLines.length);
+    const ruledHtml=Array.from({length:totalLines},(_,i)=>`<div class="ns-ruled-line">${esc(rawLines[i]||'')}</div>`).join('');
     const sep=idx===0&&sample.length>1?'<div class="ficha-cut-line"><span>✂ CORTE NOTA A5</span></div>':'';
     return `
       <div class="ns-card">
@@ -808,8 +822,8 @@ function openFichaPreview(){
         </div>
 
         <div class="ns-row-checks">
-          <div><span class="ns-chk"></span> Comunicado a POLO</div>
-          <div>Genera Horas Extras: SI <span class="ns-chk"></span></div>
+          <div><span class="ns-chk" style="text-align:center;line-height:10px;font-size:10px;font-weight:700">${r.comPolo?'X':''}</span> Comunicado a POLO</div>
+          <div>Genera Horas Extras: SI <span class="ns-chk" style="text-align:center;line-height:10px;font-size:10px;font-weight:700">${r.horasExtra?'X':''}</span></div>
         </div>
 
         <div class="ns-lined-area">${ruledHtml}</div>
@@ -953,18 +967,26 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.setLineWidth(0.3);
 
   doc.rect(left+1.2, row4Y-2.2, chkSize, chkSize);
+  if(r.comPolo){
+    doc.setFont('helvetica','bold');doc.setFontSize(8);
+    doc.text('X', left+1.2+chkSize/2, row4Y+0.1, {align:'center'});
+    doc.setFont('helvetica','normal');
+  }
   doc.setFontSize(8.3);
   doc.text('Comunicado a POLO', left+5.5, row4Y);
 
   const extraX=right-46;
   doc.text('Genera Horas Extras: SI', extraX, row4Y);
   doc.rect(extraX+33.5, row4Y-2.2, chkSize, chkSize);
+  if(r.horasExtra){
+    doc.setFont('helvetica','bold');doc.setFontSize(8);
+    doc.text('X', extraX+33.5+chkSize/2, row4Y+0.1, {align:'center'});
+    doc.setFont('helvetica','normal');
+  }
 
-  // 7. 10 líneas horizontales pautadas para escribir la actuación y filiados
-  const numLines=10;
+  // 7. Líneas horizontales pautadas (10 en A5, o las necesarias en folio A4)
   const firstLineY=y+46.2;
   const bottomLimit=y+h-2.5;
-  const stepY=(bottomLimit-firstLineY)/(numLines-1);
 
   const fontSizes=[8.0, 7.2, 6.4, 5.7];
   const maxTextW=innerW-1.6;
@@ -988,8 +1010,11 @@ function drawServicioFicha(doc, r, x, y, w, h){
     }
     chosenSz=sz;
     textLines=lns;
-    if(lns.length<=numLines)break;
+    if(lns.length<=10)break;
   }
+
+  const numLines=Math.max(10, textLines.length);
+  const stepY=numLines>10 ? Math.min(5.8, (bottomLimit-firstLineY)/(numLines-1)) : (bottomLimit-firstLineY)/9;
 
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.32);
@@ -1001,13 +1026,26 @@ function drawServicioFicha(doc, r, x, y, w, h){
     const ly=firstLineY+i*stepY;
     doc.line(left, ly, right, ly);
     if(textLines[i]){
-      let txt=textLines[i];
-      if(i===numLines-1 && textLines.length>numLines){
-        txt=txt.replace(/.{0,3}$/,'...');
-      }
-      doc.text(txt, left+0.8, ly-0.9);
+      doc.text(textLines[i], left+0.8, ly-0.9);
     }
   }
+}
+
+function needsA4Folio(r, doc){
+  const innerW=148-6-4-1.6;
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(5.7);
+  const paras=[String(r.actuacion||'')];
+  const fils=r.filiados||[];
+  if(fils.length)fils.forEach((p,idx)=>paras.push(formatFiliadoTexto(p,idx)));
+  const lns=[];
+  for(const p of paras){
+    for(const sub of p.split(/\r?\n/)){
+      const t=sub.trim();
+      if(t)lns.push(...doc.splitTextToSize(t, innerW));
+    }
+  }
+  return lns.length>10;
 }
 
 function exportPDFraw(share){
@@ -1015,27 +1053,37 @@ function exportPDFraw(share){
   if(!list.length){toast('No hay actuaciones para exportar',1);return}
   if(!window.jspdf){toast('No se cargó el generador de PDF. Comprueba la conexión.',1);return}
   const {jsPDF}=window.jspdf;
-  // Formato A5 vertical (148mm x 210mm) con 2 Notas de Servicio por hoja A5
-  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a5'});
-  const pageW=148, pageH=210;
-  const marginX=3, marginTop=3, marginBottom=3, gap=4;
-  const slotW=pageW-marginX*2;
-  const slotH=(pageH-marginTop-marginBottom-gap)/2;
+  const probe=new jsPDF({orientation:'portrait',unit:'mm',format:'a5'});
+  const firstIsA4=needsA4Folio(list[0], probe);
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:firstIsA4?'a4':'a5'});
 
+  let a5Slot=0;
+  let hasPages=false;
   for(let i=0;i<list.length;i++){
-    if(i>0 && i%2===0)doc.addPage('a5','portrait');
-    const slotIdx=i%2;
-    const y=marginTop+slotIdx*(slotH+gap);
-    drawServicioFicha(doc, list[i], marginX, y, slotW, slotH);
-
-    // Línea discontinua de corte entre las 2 notas de la misma hoja A5
-    if(slotIdx===0){
-      const sepY=marginTop+slotH+gap/2;
-      doc.setDrawColor(0,0,0);
-      doc.setLineDashPattern([1.6,1.6],0);
-      doc.setLineWidth(0.35);
-      doc.line(marginX+2, sepY, pageW-marginX-2, sepY);
-      doc.setLineDashPattern([],0);
+    const r=list[i];
+    const isA4=needsA4Folio(r, doc);
+    if(isA4){
+      if(hasPages)doc.addPage('a4','portrait');
+      drawServicioFicha(doc, r, 8, 8, 210-16, 297-16);
+      a5Slot=0;
+      hasPages=true;
+    }else{
+      if(hasPages && a5Slot===0)doc.addPage('a5','portrait');
+      const pageW=148, pageH=210, marginX=3, marginTop=3, marginBottom=3, gap=4;
+      const slotW=pageW-marginX*2;
+      const slotH=(pageH-marginTop-marginBottom-gap)/2;
+      const y=marginTop+a5Slot*(slotH+gap);
+      drawServicioFicha(doc, r, marginX, y, slotW, slotH);
+      if(a5Slot===0){
+        const sepY=marginTop+slotH+gap/2;
+        doc.setDrawColor(0,0,0);
+        doc.setLineDashPattern([1.6,1.6],0);
+        doc.setLineWidth(0.35);
+        doc.line(marginX+2, sepY, pageW-marginX-2, sepY);
+        doc.setLineDashPattern([],0);
+      }
+      a5Slot=(a5Slot+1)%2;
+      hasPages=true;
     }
   }
 
