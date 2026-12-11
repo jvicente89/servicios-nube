@@ -63,6 +63,8 @@ button.sm{padding:6px 10px;font-size:12px;min-height:32px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar input,.bar select{width:auto;flex:1;min-width:140px;font-size:14px}
 .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+.select-col{width:34px;text-align:center}
+.select-col input[type="checkbox"]{width:auto;margin:0;vertical-align:middle}
 table{width:100%;border-collapse:collapse;min-width:680px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
 th{font-size:12px;color:var(--mut);font-weight:600;background:var(--card)}
@@ -266,7 +268,8 @@ td.nw{white-space:nowrap}
   .ficha-grid,.ficha-grid-2{grid-template-columns:1fr}
 }
 @media print{
-  header,.form,.bar,td.act,th.act{display:none!important}
+  header,.form,.bar,td.act,th.act,.select-col{display:none!important}
+  tr.not-selected{display:none!important}
   body{background:#fff;color:#000}
   .card{border:0}
   th,td{color:#000;border:1px solid #333}
@@ -310,7 +313,7 @@ td.nw{white-space:nowrap}
       <div id="edit"><span>Editando actuación</span><button type="button" class="sm" id="cancelEdit">Cancelar</button></div>
 
       <label for="fecha">Fecha</label>
-      <div class="row"><input type="date" id="fecha" required><button type="button" class="fit sm" id="hoy">Hoy</button></div>
+      <div class="row"><input type="date" id="fecha"><button type="button" class="fit sm" id="hoy">Hoy</button></div>
 
       <label for="unidad">Unidad / Patrulla</label>
       <select id="unidad"><option>7-40</option><option>7-50</option><option>7-51</option><option>7-52</option><option>Malva 50</option><option value="__M">Manual...</option></select>
@@ -322,7 +325,7 @@ td.nw{white-space:nowrap}
 
       <label for="calle">Calle de Valencia</label>
       <div class="row">
-        <input id="calle" list="dlCalle" placeholder="Escribe para buscar (Colón, Aragón, Manuel...)" required>
+        <input id="calle" list="dlCalle" placeholder="Escribe para buscar (Colón, Aragón, Manuel...)">
         <button type="button" class="fit sm" id="geoCalle" title="Usar ubicación actual">📍 Ubicación</button>
       </div>
       <datalist id="dlCalle"></datalist>
@@ -338,7 +341,7 @@ td.nw{white-space:nowrap}
       <input id="portal" placeholder="Ej. nº 14, esq. Colón">
 
       <div class="row" style="margin-top:10px">
-        <div><label for="hi">Hora inicio (24h)</label><div class="row"><input type="time" id="hi" required><button type="button" class="fit sm" data-now="hi">Ahora</button></div></div>
+        <div><label for="hi">Hora inicio (24h)</label><div class="row"><input type="time" id="hi"><button type="button" class="fit sm" data-now="hi">Ahora</button></div></div>
         <div><label for="hf">Hora fin (24h)</label><div class="row"><input type="time" id="hf"><button type="button" class="fit sm" data-now="hf">Ahora</button></div></div>
       </div>
 
@@ -354,8 +357,8 @@ td.nw{white-space:nowrap}
 		<option>Vigilancia ocio nocturno - sin novedad</option>
 		<option>Vigilancia vehículos mal estacionados - sin novedad</option>
 		<option>Moletias por ruido - Personada la patrulla se le indica de las molestias causadas cesando estos</option>
-	    <option>Molestias por ruido - Personada la patrulla se le indica de la problematica, se realiza acta denuncia por contaminacion acustica</option>
-		<option>Molestias por ruido - Personada la patrulla no se observa a nadie en el lugar, tampoco se escucha nada</option>
+	    <option>Moletias por ruido - Personada la patrulla se le indica de la problematica, se realiza acta denuncia por contaminacion acustica</option>
+		<option>Moletias por ruido - Personada la patrulla no se observa a nadie en el lugar, tampoco se escucha nada</option>
 		<option>Salto de alarma edificio público, personada la patrulla no se observa nada anomalo</option>
 		<option>Botellon en vía pública, personada la patrulla no se observa a nadie en el lugar</option>
 		<option>Vehiculo obstaculando la circulación, personada la patrulla no se encuentra el vehiculo en el lugar</option>
@@ -365,16 +368,7 @@ td.nw{white-space:nowrap}
 		<option>Protocolo vehiculos estacionados por acto festivo numero protocolo: </option>
         <option>Identificación persona sospechosa, sin nada pendiente</option>
       </select>
-      <textarea id="act" rows="3" required style="margin-top:6px" placeholder="Elige arriba o escribe libremente"></textarea>
-
-      <div class="row" style="margin-top:10px">
-        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
-          <input type="checkbox" id="comPolo" style="width:auto"> Comunicado a POLO
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer">
-          <input type="checkbox" id="horasExtra" style="width:auto"> Genera Horas Extras: SI
-        </label>
-      </div>
+      <textarea id="act" rows="3" style="margin-top:6px" placeholder="Elige arriba o escribe libremente"></textarea>
 
       <!-- Opción debajo de actuación para añadir personas filiadas (botón a la izquierda) -->
       <div class="filiados-box">
@@ -401,6 +395,11 @@ td.nw{white-space:nowrap}
       <span id="count" style="color:var(--mut);font-size:13px"></span>
     </div>
     <div class="bar" style="margin-top:10px">
+      <button type="button" id="selectAllServices" class="sm">Seleccionar todos</button>
+      <button type="button" id="clearServiceSelection" class="sm">Quitar selección</button>
+      <span id="selectionInfo" style="color:var(--mut);font-size:12px">Sin selección: se incluirán todos</span>
+    </div>
+    <div class="bar" style="margin-top:10px">
       <button class="pri" id="pdf">Exportar PDF</button>
       <button id="vistaFicha">Vista ficha / Imprimir</button>
       <button id="pdfShare">Compartir PDF</button>
@@ -411,7 +410,7 @@ td.nw{white-space:nowrap}
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Fecha</th><th>Unidad</th><th>Indicativos</th><th>Hora</th><th>Lugar</th><th>SIRE</th><th>Actuación</th><th class="act"></th></tr></thead>
+        <thead><tr><th class="select-col"><input type="checkbox" id="selectVisibleServices" aria-label="Seleccionar todos los servicios visibles"></th><th>Fecha</th><th>Unidad</th><th>Indicativos</th><th>Hora</th><th>Lugar</th><th>SIRE</th><th>Actuación</th><th class="act"></th></tr></thead>
         <tbody id="tb"></tbody>
       </table>
     </div>
@@ -446,11 +445,12 @@ td.nw{white-space:nowrap}
 
 <script>
 const $=id=>document.getElementById(id);
-const INDS=["814.119","17.472","22.924","21.562","21.742","21.671","814.125","22.749","23.233","814.145","814.141"];
+const INDS=["17.472","22.924","21.562","21.742","21.671","22.559","814.125","22.749","23.233","814.145","814.119","814.141","21.697"];
 let CALLES=["Avinguda de Jesús Morante Borràs", "Carrer d'Empar", "Carrer d'Empar Guillem", "Carrer d'En Vicent Gallart", "Carrer d'En Vicent Guillot (Tio Bola)", "Carrer d'Escalante", "Carrer d'Espadà", "Carrer d'Eugènia Viñes", "Carrer d'Omet", "Carrer d'Otumba", "Carrer de Begís", "Carrer de Benassal", "Carrer de Carles Ros", "Carrer de Caudiel", "Carrer de Francesc Baldomà", "Carrer de Francesc Cubells", "Carrer de Francesc Miralles", "Carrer de Josep Benlliure", "Carrer de José Ballester Gozalvo", "Carrer de Lluís Despuig", "Carrer de Marià Cuber", "Carrer de Montanejos", "Carrer de Montant", "Carrer de Museros", "Carrer de Navaixes", "Carrer de Pilar Hernández", "Carrer de Sant Pasqual", "Carrer de Sant Pere", "Carrer de Torreblanca", "Carrer de Vicent Brull", "Carrer de Xulilla", "Carrer de l'Abadia del Rosari", "Carrer de l'Alegria", "Carrer de l'Arquitecte Guastavino", "Carrer de l'Església del Rosari", "Carrer de l'Historiador Coloma", "Carrer de la Barraca", "Carrer de la Font Podrida", "Carrer de la Mare de Déu del Sufragi", "Carrer de la Reina", "Carrer de la Soneja", "Carrer de les Cases de Lanuza", "Carrer de les Columbretes", "Carrer de les Flors", "Carrer del Bloc dels Portuaris", "Carrer del Cura Planelles", "Carrer del Doctor Josep Juan Dòmine", "Carrer del Doctor Lluch", "Carrer del Doctor Marcos Sopena", "Carrer del Forn del Cabanyal", "Carrer del Marí Sirera", "Carrer del Mediterrani", "Carrer del Pare Lluís Navarro", "Carrer del Pintor Ferrandis", "Carrer del Progrés", "Carrer del Riu Sil", "Carrer del Riuet", "Carrer del Rosari", "Carrer del Sol", "Carrer del Teatre de la Marina", "Carrer dels Pescadors", "Carrer dels Àngels", "Passeig Marítim", "Passeig de Neptú", "Plaça de Calabuig", "Plaça de Joan Antoni Benlliure", "Plaça de la Mare de Déu de Vallivana", "Plaça de la Mare de Déu del Castell", "Plaça de la Setmana Santa Marinera", "Plaça de les Hores", "Plaça del Rosari", "Plaça dels Homes de la Mar", "Avinguda de la Malva-rosa", "Carrer del Doctor Álvaro López", "Carrer d'Agustí Alaman i Rodrigo", "Carrer d'Alcossebre", "Carrer d'Antonio Ponz", "Carrer d'Arnau de Vilanova", "Carrer d'Isabel de Villena", "Carrer d'Oset", "Carrer de Berenguer Montoliu", "Carrer de Bolbait", "Carrer de Cavite", "Carrer de Cristòfol Llorens", "Carrer de Fuerteventura", "Carrer de Gran Canària", "Carrer de Guillem Escrivà", "Carrer de Joan Genovés", "Carrer de Joan Soriano i Esteve", "Carrer de Lanzarote", "Carrer de Las Palmas", "Carrer de Maria Carbonell", "Carrer de Mendizábal", "Carrer de Sant Joan de Déu", "Carrer de Sant Rafael", "Carrer de Vicent la Roda", "Carrer de l'Enginyer Fausto Elío", "Carrer de l'Enginyer Manuel Maese", "Carrer de l'Illa de Hierro", "Carrer de la Font d'en Carròs", "Carrer de la Gomera", "Carrer de la Remunta", "Carrer de la Séquia de la Cadena", "Carrer del Beat Juan Grande", "Carrer del Pare Antón Martín", "Carrer del Pare Pedro Velasco", "Carrer del Riu Jiloca", "Carrer del Riu Pisuerga", "Carrer del Riu Tajo", "Carrer del Teide", "Plaça de l'Orotava", "Plaça del Cronista Francesc Momblanch", "Plaça del Llibertador Simón Bolívar", "Carrer d'Antoni Joan", "Carrer d'Empar Ballester", "Carrer d'Esteve Ballester", "Carrer de Beniopa", "Carrer de Benissoda", "Carrer de Felip Vives de Canyamars", "Carrer de Felip de Gauna", "Carrer de Jaime Villanueva", "Carrer de Josep Ballester", "Carrer de José María Haro", "Carrer de Lucio del Valle", "Carrer de Manuela Estellés", "Carrer de Massanassa", "Carrer de Ramon de Rocafull", "Carrer de Vicent Ballester", "Carrer de Yáñez de la Almedina", "Carrer de l'Actor Mauri", "Carrer de l'Enginyer Rafael Janini", "Carrer de l'Imatger Bussi", "Carrer del Comte d'Alaquàs", "Carrer del Comte d'Almenara", "Carrer del Comte de Melito", "Carrer del Marqués de Guadalest", "Carrer del Marí Blas de Lezo", "Carrer del Pintor Dalmau", "Carrer del Pintor Parra", "Plaça Carola Reig Salvà", "Plaça José María Orense", "Plaça Mestre Ripoll", "Plaça Pintor Anglada", "Avinguda de Jesús Morante Borràs", "Avinguda de Manuel Soto", "Avinguda de la Ronda de Natzaret", "Carrer d'Alberto García Esteve", "Carrer d'Amalio Gimeno", "Carrer d'Estivella", "Carrer d'Ignacio Zuloaga", "Carrer d'Isabel Nebrada", "Carrer d'Algemesí", "Carrer de Baix de la Mar", "Carrer de Dalt de la Mar", "Carrer de Bernabé García", "Carrer de Carlos Pau Español", "Carrer de Fernando Morais de la Horra", "Carrer de Fontilles", "Carrer de Francisco Falcons", "Carrer de Fuenterrobles", "Carrer de Jacinta Gil Roncales", "Carrer de Joan Castaño Caparrós", "Carrer de Josep Soler Carnicer", "Carrer de José Manaut Viglietti", "Carrer de Juan Gil Albert", "Carrer de Luis Simarro", "Carrer de Manuel Andrés", "Carrer de Manuel Carboneres", "Carrer de Margarita Salas", "Carrer de Martínez Bàguena", "Carrer de María Moliner", "Carrer de Moraira", "Carrer de Santa Pola", "Carrer de Stella Maris", "Carrer de Suïssa", "Carrer de Tabarca", "Carrer de l'Estacioneta", "Carrer del Castell de Pop", "Carrer del Coll de Rates", "Carrer del Guitarrista Tárrega", "Carrer del Mascarat", "Carrer del Poeta Sanmartín i Aguirre", "Carrer del Parc de Natzaret", "Carrer de la Mare de Déu de Loreto", "Carrer de la Mare de Déu dels Reis", "Carrer de Sant Francesc de Paula", "Carrer del Sec", "Carrer de Vicent Aguilera Cerni", "Carrer de la Punta al Mar", "Carrer de l'Alqueria del Favero", "Carrer de l'Espoló de Cantarranes", "Carrer de Canalejas", "Carrer d'Ernesto Anastasio", "Carrer de Francisco Baldomà", "Carrer de José Aguirre", "Carrer del Canonge Rocafull", "Carrer de la Navardera", "Carrer del Pare Porta", "Carrer del Bello", "Carrer de Juan Bautista Llovera", "Carrer de Vidal de Blanes", "Carrer de Méndez Núñez", "Carrer de Juan Verdeguer", "Carrer del Doctor Josep Joan Dòmine", "Avinguda del Port", "Avinguda de l'Enginyer Manuel Soto", "Avinguda dels Tarongers", "Carrer de la Marina", "Carrer de les Drassanes", "Carrer dels Cocoters", "Carrer de les Moreres", "Carrer de Vilanova i Piera", "Carrer Major de Natzaret", "Carrer de Jarafuel", "Carrer del Riu Cènia", "Carrer del Riu Odiel", "Carrer de la Macarena", "Carrer de Jesús Nazareno", "Carrer de Cura Monzó", "Carrer de l'Ifach", "Carrer de José Luis Hidalgo", "Carrer de Peregrín Casanova", "Carrer del Camí de la Punta al Mar", "Carrer de Pere de València", "Carrer de la Creu del Canyamelar", "Carrer de la Llibertat", "Carrer de la Mediterrània", "Carrer de la Reina Na Germana", "Carrer de la Serradora", "Carrer de Francesc Eiximenis", "Carrer de Francesc de Bellvís", "Carrer de l'Arquebisbe Company", "Carrer de la Floresta", "Carrer de la Font de Sant Lluís", "Carrer de l'Escultor Alfons Gabino", "Carrer del Pare Tomàs de Montañana", "Carrer de la Creu", "Carrer de la Llum", "Carrer de Sant Joan", "Carrer de Sant Roc", "Carrer de Sant Vicent", "Carrer de la Pau", "Carrer de la Unió", "Carrer del Pintor Maella", "Carrer de l'Escultor Piquer", "Carrer del Riu Xúquer", "Carrer del Riu Segura", "Carrer del Riu Cervol", "Carrer del Riu Ebre", "Carrer del Riu Túria", "Carrer de la Sèquia de l'Or", "Carrer de la Séquia de la Cadena", "Carrer de la Sèquia de Vera", "Carrer del Camí del Cabanyal", "Carrer d'Almirall Cruïlles", "Carrer de l'Arquitecte Alfaro", "Carrer de Consol", "Carrer del Crist del Grau", "Carrer de Donís Roselló", "Carrer de Felipe Salvador", "Carrer del Ferro", "Carrer de la Fusta", "Carrer de Jeroni de Montsoriu", "Carrer de Joan Baptista Perales", "Carrer de Joan Mercader", "Carrer de Just Vilar", "Carrer del Llavador", "Carrer de la Mare de Déu del Puig", "Carrer de Montroi", "Carrer de la Peanya", "Carrer del Riu Jalón", "Carrer de Sant Josep de la Vega", "Carrer del Millars", "Carrer de Beniflà", "Carrer de Jordi de Sant Jordi", "Carrer de José María Cervera Lloret", "Carrer de Martí Grajales", "Carrer de Sánchez Coello", "Carrer de Vidal Canelles", "Carrer de l'Alcalde Cano Coloma", "Carrer del Pintor Ferrer Calatayud", "Passatge d'Àngels i Federic", "Plaça de la Creu del Canyamelar", "Plaça del Doctor Llorenç de la Flor", "Plaça del Tribunal de les Aigües", "Carrer d'Abastos", "Carrer d'Isaac Peral", "Avinguda de Blasco Ibáñez", "Avinguda de Balears", "Avinguda de França", "Passeig de l'Albereda", "Carrer d'Eduard Boscà", "Carrer del Cardenal Benlloch", "Carrer d'Eivissa", "Carrer de Menorca", "Carrer dels Sants Just i Pastor", "Carrer de Lebón", "Carrer d'Aiora", "Carrer del Justícia", "Carrer de l'Arquitecte Rodríguez", "Carrer de la República Argentina", "Carrer de Rodrigo de Pertegàs", "Carrer de Salvador Pau", "Carrer del Poeta Mas i Ros", "Plaça d'Organista Cabo", "Jardí d'Aiora", "Carrer d'Albors", "Carrer de l'Alcalde Albors", "Carrer de Ramiro de Maeztu", "Carrer de Pere II el Cerimoniós", "Carrer de l'Arquitecte Gascó", "Carrer de Guillem d'Anglesola", "Carrer de Lluís Lamarca", "Carrer del Doctor Manuel Candela", "Carrer de Rodríguez de Cepeda", "Carrer d'Ernest Ferrer", "Carrer de la Creu del Grau", "Carrer de Trafalgar", "Carrer de l'Illes Canàries", "Carrer de Fuencaliente", "Carrer d'Aragó", "Carrer de Vicent Sancho Tello", "Carrer de José Aguilar", "Carrer del Camí Fondo", "Carrer de Lo Rat Penat", "Carrer de la Dama d'Elx", "Carrer de l'Actor Llorens", "Carrer de Iecla", "Carrer de Vicente Beltrán Grimal", "Carrer del Mestre Valls", "Carrer de l'Alguer", "Carrer de Penya-roja", "Carrer de l'Assagador de la Torre", "Carrer de l'Estrella", "Carrer de Joan Gris", "Carrer de l'Escultor Capuz", "Carrer de Lluís Bolinches Compañ", "Carrer de l'Enginyer José Sirera", "Carrer de l'Almirall Cadarso","Carrer del Pintor Nicolau","Honduras","Paseo Remor","Joan Verdeguer","Doctor Navarro Gil","Calatauid","Ferro","Avd Blasco Ibañez","Cedre","Albereda","Rio Escalona","Republica de Guinea Equatorial","Republica Argentina","Pepe Alba","Serpis","Mayor de Nazaret","Manuel Candella", "Tramoyeres","Yecla","Francia","Islas Canarias","Menorca","Lluis Peixo","Islas Baleares","Ibiza","Columbretes","Drassanes","Poeta mas i ros","Santo Justo Pastor","Chopin", "Avinguda de l'Enginyer Manuel Soto", "Avinguda de la Malva-rosa", "Avinguda de la Ronda de Natzaret", "Avinguda de Manuel Soto", "Avinguda del Port", "Avinguda dels Tarongers", "Beteró", "Carrer d'Abastos", "Carrer d'Agustí Alaman i Rodrigo", "Carrer d'Alberto García Esteve", "Carrer d'Alcossebre", "Carrer d'Algemesí", "Carrer d'Almirall Cruïlles", "Carrer d'Amalio Gimeno", "Carrer d'Antoni Joan", "Carrer d'Antonio Ponz", "Carrer d'Arnau de Vilanova", "Carrer d'Empar", "Carrer d'Empar Ballester", "Carrer d'Empar Guillem", "Carrer d'En Vicent Gallart", "Carrer d'En Vicent Guillot (Tio Bola)", "Carrer d'Ernesto Anastasio", "Carrer d'Escalante", "Carrer d'Espadà", "Carrer d'Esteve Ballester", "Carrer d'Estivella", "Carrer d'Eugènia Viñes", "Carrer d'Ignacio Zuloaga", "Carrer d'Isaac Peral.", "Carrer d'Isabel de Villena", "Carrer d'Isabel Nebrada", "Carrer d'Omet", "Carrer d'Oset", "Carrer d'Otumba", "Carrer de Baix de la Mar", "Carrer de Begís", "Carrer de Benassal", "Carrer de Beniflà", "Carrer de Beniopa", "Carrer de Benissoda", "Carrer de Berenguer Montoliu", "Carrer de Bernabé García", "Carrer de Bolbait", "Carrer de Canalejas", "Carrer de Carles Ros", "Carrer de Carlos Pau Español", "Carrer de Caudiel", "Carrer de Cavite", "Carrer de Consol", "Carrer de Cristòfol Llorens", "Carrer de Cura Monzó", "Carrer de Dalt de la Mar", "Carrer de Donís Roselló", "Carrer de Felip de Gauna", "Carrer de Felip Vives de Canyamars", "Carrer de Felipe Salvador", "Carrer de Fernando Morais de la Horra", "Carrer de Fontilles", "Carrer de Francesc Baldomà", "Carrer de Francesc Cubells", "Carrer de Francesc de Bellvís", "Carrer de Francesc Eiximenis", "Carrer de Francesc Miralles", "Carrer de Francisco Baldomà", "Carrer de Francisco Falcons", "Carrer de Fuenterrobles", "Carrer de Fuerteventura", "Carrer de Gran Canària", "Carrer de Guillem Escrivà", "Carrer de Jacinta Gil Roncales", "Carrer de Jaime Villanueva", "Carrer de Jarafuel", "Carrer de Jeroni de Montsoriu", "Carrer de Jesús Nazareno", "Carrer de Joan Baptista Perales", "Carrer de Joan Castaño Caparrós", "Carrer de Joan Genovés", "Carrer de Joan Mercader", "Carrer de Joan Soriano i Esteve", "Carrer de Jordi de Sant Jordi", "Carrer de José Aguirre", "Carrer de José Ballester Gozalvo", "Carrer de José Luis Hidalgo", "Carrer de José Manaut Viglietti", "Carrer de José María Cervera Lloret", "Carrer de José María Haro", "Carrer de Josep Ballester", "Carrer de Josep Benlliure", "Carrer de Josep Soler Carnicer", "Carrer de Juan Bautista Llovera", "Carrer de Juan Gil Albert", "Carrer de Juan Verdeguer", "Carrer de Just Vilar", "Carrer de l'Abadia del Rosari", "Carrer de l'Actor Mauri", "Carrer de l'Alcalde Cano Coloma", "Carrer de l'Alegria", "Carrer de l'Alqueria del Favero", "Carrer de l'Arquebisbe Company", "Carrer de l'Arquitecte Alfaro", "Carrer de l'Arquitecte Guastavino", "Carrer de l'Enginyer Fausto Elío", "Carrer de l'Enginyer Manuel Maese", "Carrer de l'Enginyer Rafael Janini", "Carrer de l'Escultor Alfons Gabino", "Carrer de l'Escultor Piquer", "Carrer de l'Església del Rosari", "Carrer de l'Espoló de Cantarranes", "Carrer de l'Estacioneta", "Carrer de l'Historiador Coloma", "Carrer de l'Ifach", "Carrer de l'Illa de Hierro", "Carrer de l'Imatger Bussi", "Carrer de la Barraca", "Carrer de la Creu", "Carrer de la Creu del Canyamelar", "Carrer de la Floresta", "Carrer de la Font d'en Carròs", "Carrer de la Font de Sant Lluís", "Carrer de la Font Podrida", "Carrer de la Fusta", "Carrer de la Gomera", "Carrer de la Llibertat", "Carrer de la Llum", "Carrer de la Macarena", "Carrer de la Mare de Déu de Loreto", "Carrer de la Mare de Déu del Puig", "Carrer de la Mare de Déu del Sufragi", "Carrer de la Mare de Déu dels Reis", "Carrer de la Marina", "Carrer de la Mediterrània", "Carrer de la Navardera", "Carrer de la Pau", "Carrer de la Peanya", "Carrer de la Punta al Mar", "Carrer de la Reina", "Carrer de la Reina Na Germana", "Carrer de la Remunta", "Carrer de la Sèquia de l'Or", "Carrer de la Séquia de la Cadena", "Carrer de la Sèquia de Vera", "Carrer de la Serradora", "Carrer de la Soneja", "Carrer de la Unió", "Carrer de Lanzarote", "Carrer de Las Palmas", "Carrer de les Cases de Lanuza", "Carrer de les Columbretes", "Carrer de les Drassanes", "Carrer de les Flors", "Carrer de les Moreres", "Carrer de Lluís Despuig", "Carrer de Lucio del Valle", "Carrer de Luis Simarro", "Carrer de Manuel Andrés", "Carrer de Manuel Carboneres", "Carrer de Manuela Estellés", "Carrer de Margarita Salas", "Carrer de Maria Carbonell", "Carrer de Marià Cuber", "Carrer de María Moliner", "Carrer de Martí Grajales", "Carrer de Martínez Bàguena", "Carrer de Massanassa", "Carrer de Méndez Núñez", "Carrer de Mendizábal", "Carrer de Montanejos", "Carrer de Montant", "Carrer de Montroi", "Carrer de Moraira", "Carrer de Museros", "Carrer de Navaixes", "Carrer de Pere de València", "Carrer de Peregrín Casanova", "Carrer de Pilar Hernández", "Carrer de Ramon de Rocafull", "Carrer de Sánchez Coello", "Carrer de Sant Francesc de Paula", "Carrer de Sant Joan", "Carrer de Sant Joan de Déu", "Carrer de Sant Josep de la Vega", "Carrer de Sant Pasqual", "Carrer de Sant Pere", "Carrer de Sant Rafael", "Carrer de Sant Roc", "Carrer de Sant Vicent", "Carrer de Santa Pola", "Carrer de Stella Maris", "Carrer de Suïssa", "Carrer de Tabarca", "Carrer de Torreblanca", "Carrer de Vicent Aguilera Cerni", "Carrer de Vicent Ballester", "Carrer de Vicent Brull", "Carrer de Vicent la Roda", "Carrer de Vidal Canelles", "Carrer de Vidal de Blanes", "Carrer de Vilanova i Piera", "Carrer de Xulilla", "Carrer de Yáñez de la Almedina", "Carrer del Beat Juan Grande", "Carrer del Bello", "Carrer del Bloc dels Portuaris", "Carrer del Camí de la Punta al Mar", "Carrer del Camí del Cabanyal", "Carrer del Canonge Rocafull", "Carrer del Castell de Pop", "Carrer del Coll de Rates", "Carrer del Guitarrista Tárrega", "Carrer del Llavador", "Carrer del Marí Blas de Lezo", "Carrer del Marí Sirera", "Carrer del Marqués de Guadalest", "Carrer del Mascarat", "Carrer del Mediterrani", "Carrer del Millars", "Carrer del Parc de Natzaret", "Carrer del Pare Antón Martín", "Carrer del Pare Lluís Navarro", "Carrer del Pare Pedro Velasco", "Carrer del Pare Porta", "Carrer del Pare Tomàs de Montañana", "Carrer del Pintor Dalmau", "Carrer del Pintor Ferrandis", "Carrer del Pintor Ferrer Calatayud", "Carrer del Pintor Maella", "Carrer del Pintor Parra", "Carrer del Poeta Sanmartín i Aguirre", "Carrer del Progrés", "Carrer del Riu Cènia", "Carrer del Riu Cervol", "Carrer del Riu Ebre", "Carrer del Riu Jalón", "Carrer del Riu Jiloca", "Carrer del Riu Odiel", "Carrer del Riu Pisuerga", "Carrer del Riu Segura", "Carrer del Riu Sil", "Carrer del Riu Tajo", "Carrer del Riu Túria", "Carrer del Riu Xúquer", "Carrer del Riuet", "Carrer del Rosari", "Carrer del Sec", "Carrer del Sol", "Carrer del Teatre de la Marina", "Carrer del Teide", "Carrer dels Àngels", "Carrer dels Cocoters", "Carrer dels Pescadors", "Carrer Major de Natzaret", "El Cabanyal-Canyamelar", "El Grau", "La Malva-rosa", "Natzaret", "Passatge d'Àngels i Federic", "Passeig de Neptú", "Passeig Marítim", "Plaça Carola Reig Salvà", "Plaça de Calabuig", "Plaça de Joan Antoni Benlliure", "Plaça de l'Orotava", "Plaça de la Creu del Canyamelar", "Plaça de la Mare de Déu de Vallivana", "Plaça de la Mare de Déu del Castell", "Plaça de la Setmana Santa Marinera", "Plaça de les Hores", "Plaça del Cronista Francesc Momblanch", "Plaça del Doctor Llorenç de la Flor", "Plaça del Llibertador Simón Bolívar", "Plaça del Rosari", "Plaça del Tribunal de les Aigües", "Plaça dels Homes de la Mar", "Plaça José María Orense", "Plaça Mestre Ripoll", "Plaça Pintor Anglada"];
 const UNIDADES=["7-40","7-50","7-51","7-52","Malva 50"];
 let sala=(new URLSearchParams(location.search).get('sala')||'cadencia A').trim()||'cadencia A';
 let recs=[], editId=null;
+const selectedServiceIds=new Set();
 
 const SUPABASE_URL='https://ngqtslgwdsheylvoavwr.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_6KbSluEorCdma37xYIhNcQ_dzDONYyN';
@@ -649,17 +649,15 @@ function resetForm(keepDate){
   if(!keepDate)$('fecha').value=today();
   setUnidad('7-40');setInds([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
   $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
-  $('comPolo').checked=false;$('horasExtra').checked=false;
   setFiliados([]);
 }
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
   if(!currentUser||!cloudReady){toast('Inicia sesión antes de guardar',1);return}
   const inds=getInds();
-  if(!inds.length){toast('Indica al menos un indicativo',1);return}
   const calle=$('calle').value.trim(),portal=$('portal').value.trim();
   const r={id:editId||('r'+Date.now()),fechaISO:$('fecha').value,unidad:getUnidad(),indicativos:inds,calle,portal,
-    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||'--:--',sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),comPolo:$('comPolo').checked,horasExtra:$('horasExtra').checked,filiados:getFiliados(),ts:Date.now()};
+    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||'--:--',sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),filiados:getFiliados(),ts:Date.now()};
   if(editId){recs=recs.map(x=>x.id===editId?r:x);toast('Actuación actualizada')}else{recs.push(r);toast('Actuación guardada')}
   await persist();resetForm(true);render();
 });
@@ -675,7 +673,6 @@ function edit(id){
   editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);
   $('calle').value=r.calle;$('portal').value=r.portal||'';$('hi').value=r.hi;$('hf').value=r.hf==='--:--'?'':r.hf;
   $('sire').value=r.sire==='-'?'':r.sire;$('act').value=r.actuacion;$('actSel').value='';
-  $('comPolo').checked=!!r.comPolo;$('horasExtra').checked=!!r.horasExtra;
   setFiliados(r.filiados||[]);
   $('edit').style.display='flex';$('save').textContent='Actualizar actuación';window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -703,8 +700,19 @@ function filtered(){
   const q=norm($('q').value),u=$('fu').value,t=turnoElegido;
   return sorted().filter(r=>{
     const filStr=(r.filiados||[]).map((p,i)=>formatFiliadoTexto(p,i)).join(' ');
-    return (!t||turnoDe(r)===t)&&(!u||r.unidad===u)&&(!q||norm([r.unidad,r.indicativos.join(' '),r.lugar,r.sire,r.actuacion,filStr].join(' ')).includes(q));
+    return (!t||turnoDe(r)===t)&&(!u||r.unidad===u)&&(!q||norm([r.unidad,(r.indicativos||[]).join(' '),r.lugar,r.sire,r.actuacion,filStr].join(' ')).includes(q));
   });
+}
+// Si no se marca ningún servicio, las acciones incluyen todos los que estén filtrados.
+function selectedRecords(){
+  const list=filtered();
+  return selectedServiceIds.size?list.filter(r=>selectedServiceIds.has(r.id)):list;
+}
+function updateSelectionInfo(){
+  const n=selectedServiceIds.size;
+  $('selectionInfo').textContent=n
+    ? n+' servicio(s) marcado(s): se incluirán solo los marcados que coincidan con los filtros'
+    : 'Sin selección: se incluirán todos';
 }
 function render(){
   fillTurnos();
@@ -714,14 +722,37 @@ function render(){
   $('tb').innerHTML=list.map(r=>{
     const fils=r.filiados||[];
     const filHtml=fils.length?`<div class="fil-in-act">${fils.map((p,i)=>`<div>${esc(formatFiliadoTexto(p,i))}</div>`).join('')}</div>`:'';
-    return `<tr><td class="nw">${fES(r.fechaISO)}</td><td><b>${esc(r.unidad)}</b></td><td>${esc(r.indicativos.join(' / '))}</td><td class="nw">${esc(r.hi)} - ${esc(r.hf)}</td><td>${esc(r.lugar)}</td><td>${esc(r.sire)}</td><td><div>${esc(r.actuacion)}</div>${filHtml}</td><td class="act nw"><button class="sm" onclick="edit('${r.id}')">Editar</button> <button class="sm dan" onclick="del('${r.id}')">Borrar</button></td></tr>`;
+    const notSelected=selectedServiceIds.size&&!selectedServiceIds.has(r.id)?' not-selected':'';
+    return `<tr class="${notSelected.trim()}"><td class="select-col"><input type="checkbox" class="service-select" data-service-id="${esc(r.id)}" aria-label="Seleccionar servicio" ${selectedServiceIds.has(r.id)?'checked':''}></td><td class="nw">${fES(r.fechaISO)}</td><td><b>${esc(r.unidad)}</b></td><td>${esc((r.indicativos||[]).join(' / '))}</td><td class="nw">${esc(r.hi||'')} - ${esc(r.hf||'')}</td><td>${esc(r.lugar||'')}</td><td>${esc(r.sire||'')}</td><td><div>${esc(r.actuacion||'')}</div>${filHtml}</td><td class="act nw"><button class="sm" onclick="edit('${esc(r.id)}')">Editar</button> <button class="sm dan" onclick="del('${esc(r.id)}')">Borrar</button></td></tr>`;
   }).join('');
+  const visibleIds=list.map(r=>r.id);
+  $('selectVisibleServices').checked=visibleIds.length>0&&visibleIds.every(id=>selectedServiceIds.has(id));
+  $('selectVisibleServices').indeterminate=visibleIds.some(id=>selectedServiceIds.has(id))&&!$('selectVisibleServices').checked;
+  updateSelectionInfo();
 }
 $('q').oninput=render;$('fu').onchange=render;
+$('tb').addEventListener('change',e=>{
+  if(!e.target.matches('.service-select'))return;
+  const id=e.target.dataset.serviceId;
+  if(e.target.checked)selectedServiceIds.add(id);else selectedServiceIds.delete(id);
+  render();
+});
+$('selectVisibleServices').onchange=e=>{
+  filtered().forEach(r=>e.target.checked?selectedServiceIds.add(r.id):selectedServiceIds.delete(r.id));
+  render();
+};
+$('selectAllServices').onclick=()=>{
+  filtered().forEach(r=>selectedServiceIds.add(r.id));
+  render();
+};
+$('clearServiceSelection').onclick=()=>{
+  selectedServiceIds.clear();
+  render();
+};
 
 /* Vista previa visual de la ficha con persona filiada dentro del cuadro de Actuación */
 function getPreviewRecords(){
-  const list=filtered();
+  const list=selectedRecords();
   if(list.length)return list;
   const draftFils=getFiliados();
   return [{
@@ -732,8 +763,6 @@ function getPreviewRecords(){
     hi:$('hi').value||nowHM(),
     hf:$('hf').value||'--:--',
     sire:$('sire').value.trim()||'-',
-    comPolo:$('comPolo').checked,
-    horasExtra:$('horasExtra').checked,
     actuacion:$('act').value.trim()||'Identificar persona sospechosa, sin nada pendiente',
     filiados:draftFils.length?draftFils:[{
       rol:'Conductor',
@@ -789,8 +818,7 @@ function openFichaPreview(){
     const hfStr=(r.hf&&r.hf!=='--:--')?r.hf:'';
     const sireStr=(r.sire&&r.sire!=='-')?r.sire:'';
     const rawLines=buildNotaBodyLines(r, 74);
-    const totalLines=Math.max(10, rawLines.length);
-    const ruledHtml=Array.from({length:totalLines},(_,i)=>`<div class="ns-ruled-line">${esc(rawLines[i]||'')}</div>`).join('');
+    const ruledHtml=Array.from({length:10},(_,i)=>`<div class="ns-ruled-line">${esc(rawLines[i]||'')}</div>`).join('');
     const sep=idx===0&&sample.length>1?'<div class="ficha-cut-line"><span>✂ CORTE NOTA A5</span></div>':'';
     return `
       <div class="ns-card">
@@ -822,8 +850,8 @@ function openFichaPreview(){
         </div>
 
         <div class="ns-row-checks">
-          <div><span class="ns-chk" style="text-align:center;line-height:10px;font-size:10px;font-weight:700">${r.comPolo?'X':''}</span> Comunicado a POLO</div>
-          <div>Genera Horas Extras: SI <span class="ns-chk" style="text-align:center;line-height:10px;font-size:10px;font-weight:700">${r.horasExtra?'X':''}</span></div>
+          <div><span class="ns-chk"></span> Comunicado a POLO</div>
+          <div>Genera Horas Extras: SI <span class="ns-chk"></span></div>
         </div>
 
         <div class="ns-lined-area">${ruledHtml}</div>
@@ -967,26 +995,18 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.setLineWidth(0.3);
 
   doc.rect(left+1.2, row4Y-2.2, chkSize, chkSize);
-  if(r.comPolo){
-    doc.setFont('helvetica','bold');doc.setFontSize(8);
-    doc.text('X', left+1.2+chkSize/2, row4Y+0.1, {align:'center'});
-    doc.setFont('helvetica','normal');
-  }
   doc.setFontSize(8.3);
   doc.text('Comunicado a POLO', left+5.5, row4Y);
 
   const extraX=right-46;
   doc.text('Genera Horas Extras: SI', extraX, row4Y);
   doc.rect(extraX+33.5, row4Y-2.2, chkSize, chkSize);
-  if(r.horasExtra){
-    doc.setFont('helvetica','bold');doc.setFontSize(8);
-    doc.text('X', extraX+33.5+chkSize/2, row4Y+0.1, {align:'center'});
-    doc.setFont('helvetica','normal');
-  }
 
-  // 7. Líneas horizontales pautadas (10 en A5, o las necesarias en folio A4)
+  // 7. 10 líneas horizontales pautadas para escribir la actuación y filiados
+  const numLines=10;
   const firstLineY=y+46.2;
   const bottomLimit=y+h-2.5;
+  const stepY=(bottomLimit-firstLineY)/(numLines-1);
 
   const fontSizes=[8.0, 7.2, 6.4, 5.7];
   const maxTextW=innerW-1.6;
@@ -1010,11 +1030,8 @@ function drawServicioFicha(doc, r, x, y, w, h){
     }
     chosenSz=sz;
     textLines=lns;
-    if(lns.length<=10)break;
+    if(lns.length<=numLines)break;
   }
-
-  const numLines=Math.max(10, textLines.length);
-  const stepY=numLines>10 ? Math.min(5.8, (bottomLimit-firstLineY)/(numLines-1)) : (bottomLimit-firstLineY)/9;
 
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.32);
@@ -1026,64 +1043,41 @@ function drawServicioFicha(doc, r, x, y, w, h){
     const ly=firstLineY+i*stepY;
     doc.line(left, ly, right, ly);
     if(textLines[i]){
-      doc.text(textLines[i], left+0.8, ly-0.9);
+      let txt=textLines[i];
+      if(i===numLines-1 && textLines.length>numLines){
+        txt=txt.replace(/.{0,3}$/,'...');
+      }
+      doc.text(txt, left+0.8, ly-0.9);
     }
   }
-}
-
-function needsA4Folio(r, doc){
-  const innerW=148-6-4-1.6;
-  doc.setFont('helvetica','normal');
-  doc.setFontSize(5.7);
-  const paras=[String(r.actuacion||'')];
-  const fils=r.filiados||[];
-  if(fils.length)fils.forEach((p,idx)=>paras.push(formatFiliadoTexto(p,idx)));
-  const lns=[];
-  for(const p of paras){
-    for(const sub of p.split(/\r?\n/)){
-      const t=sub.trim();
-      if(t)lns.push(...doc.splitTextToSize(t, innerW));
-    }
-  }
-  return lns.length>10;
 }
 
 function exportPDFraw(share){
-  const list=filtered();
+  const list=selectedRecords();
   if(!list.length){toast('No hay actuaciones para exportar',1);return}
   if(!window.jspdf){toast('No se cargó el generador de PDF. Comprueba la conexión.',1);return}
   const {jsPDF}=window.jspdf;
-  const probe=new jsPDF({orientation:'portrait',unit:'mm',format:'a5'});
-  const firstIsA4=needsA4Folio(list[0], probe);
-  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:firstIsA4?'a4':'a5'});
+  // Formato A5 vertical (148mm x 210mm) con 2 Notas de Servicio por hoja A5
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a5'});
+  const pageW=148, pageH=210;
+  const marginX=3, marginTop=3, marginBottom=3, gap=4;
+  const slotW=pageW-marginX*2;
+  const slotH=(pageH-marginTop-marginBottom-gap)/2;
 
-  let a5Slot=0;
-  let hasPages=false;
   for(let i=0;i<list.length;i++){
-    const r=list[i];
-    const isA4=needsA4Folio(r, doc);
-    if(isA4){
-      if(hasPages)doc.addPage('a4','portrait');
-      drawServicioFicha(doc, r, 8, 8, 210-16, 297-16);
-      a5Slot=0;
-      hasPages=true;
-    }else{
-      if(hasPages && a5Slot===0)doc.addPage('a5','portrait');
-      const pageW=148, pageH=210, marginX=3, marginTop=3, marginBottom=3, gap=4;
-      const slotW=pageW-marginX*2;
-      const slotH=(pageH-marginTop-marginBottom-gap)/2;
-      const y=marginTop+a5Slot*(slotH+gap);
-      drawServicioFicha(doc, r, marginX, y, slotW, slotH);
-      if(a5Slot===0){
-        const sepY=marginTop+slotH+gap/2;
-        doc.setDrawColor(0,0,0);
-        doc.setLineDashPattern([1.6,1.6],0);
-        doc.setLineWidth(0.35);
-        doc.line(marginX+2, sepY, pageW-marginX-2, sepY);
-        doc.setLineDashPattern([],0);
-      }
-      a5Slot=(a5Slot+1)%2;
-      hasPages=true;
+    if(i>0 && i%2===0)doc.addPage('a5','portrait');
+    const slotIdx=i%2;
+    const y=marginTop+slotIdx*(slotH+gap);
+    drawServicioFicha(doc, list[i], marginX, y, slotW, slotH);
+
+    // Línea discontinua de corte entre las 2 notas de la misma hoja A5
+    if(slotIdx===0){
+      const sepY=marginTop+slotH+gap/2;
+      doc.setDrawColor(0,0,0);
+      doc.setLineDashPattern([1.6,1.6],0);
+      doc.setLineWidth(0.35);
+      doc.line(marginX+2, sepY, pageW-marginX-2, sepY);
+      doc.setLineDashPattern([],0);
     }
   }
 
@@ -1096,7 +1090,7 @@ function exportPDFraw(share){
   mostrarPDF(blob,nombre);
 }
 function exportCSV(){
-  const list=filtered();if(!list.length){toast('No hay actuaciones para exportar',1);return}
+  const list=selectedRecords();if(!list.length){toast('No hay actuaciones para exportar',1);return}
   const h=['Fecha','Turno','Unidad','Indicativos','Hora inicio','Hora fin','Lugar','SIRE','Actuación','Personas filiadas'];
   const rows=list.map(r=>{
     const filStr=(r.filiados||[]).map((p,i)=>formatFiliadoTexto(p,i)).join(' // ');
@@ -1107,7 +1101,7 @@ function exportCSV(){
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('CSV descargado');
 }
 function copyParte(){
-  const list=filtered();if(!list.length){toast('No hay actuaciones para copiar',1);return}
+  const list=selectedRecords();if(!list.length){toast('No hay actuaciones para copiar',1);return}
   const txt=['PARTE OPERATIVO VALENCIA - TURNO: NOCHE','',...list.map((r,i)=>{
     let line=`${i+1}. ${fES(r.fechaISO)} | Unidad ${r.unidad} | Indicativos ${r.indicativos.join(' / ')}\n   Hora: ${r.hi} - ${r.hf} | SIRE: ${r.sire}\n   Lugar: ${r.lugar}\n   Actuación: ${r.actuacion}`;
     if(r.filiados&&r.filiados.length){
