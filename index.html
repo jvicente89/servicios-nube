@@ -149,6 +149,8 @@ td.nw{white-space:nowrap}
 /* Vista previa visual exacta de NOTA DE SERVICIO PLV en A5 */
 .preview-box{
   max-width:580px;
+  max-height:94vh;
+  overflow:auto;
 }
 .a5-sheet{
   background:#ffffff;
@@ -256,7 +258,7 @@ td.nw{white-space:nowrap}
 .ns-ruled-line{
   height:19px;
   border-bottom:1.2px solid #000;
-  font-size:11px;
+  font-size:10px;
   line-height:19px;
   padding:0 2px;
   white-space:nowrap;
@@ -460,7 +462,7 @@ td.nw{white-space:nowrap}
 <div id="fichaPreviewModal" class="modal">
   <div class="box preview-box">
     <h3 style="margin:0 0 4px">Vista previa de impresión (Ficha A5)</h3>
-    <p style="color:var(--mut);font-size:12px;margin:0 0 8px">Plantilla oficial NOTA DE SERVICIO PLV (2 notas por hoja A5).</p>
+    <p style="color:var(--mut);font-size:12px;margin:0 0 8px">Plantilla oficial NOTA DE SERVICIO PLV (2 notas por hoja A5; si una nota pasa de 10 líneas, ocupa la hoja entera).</p>
     <div id="fichaPreviewContent" class="a5-sheet"></div>
     <div class="row">
       <button type="button" id="fichaPreviewClose">Cerrar</button>
@@ -932,13 +934,19 @@ function buildNotaBodyLines(r, maxChars){
 }
 
 function openFichaPreview(){
-  const sample=getPreviewRecords().slice(0,2);
-  $('fichaPreviewContent').innerHTML=sample.map((r,idx)=>{
+  const all=getPreviewRecords();
+  let linesOf=r=>buildNotaBodyLines(r,95);
+  if(window.jspdf){const md=new window.jspdf.jsPDF({unit:'mm',format:'a5'});linesOf=r=>notaTextLines(md,r,136.4);}
+  const pg=layoutNotas(all,linesOf)[0];
+  const sample=pg.items;
+  $('fichaPreviewContent').innerHTML=sample.map(({r,lines},idx)=>{
     const polStr=(r.indicativos||[]).join(' / ');
     const hfStr=(r.hf&&r.hf!=='--:--')?r.hf:'';
     const sireStr=(r.sire&&r.sire!=='-')?r.sire:'';
-    const rawLines=buildNotaBodyLines(r, 74);
-    const ruledHtml=Array.from({length:10},(_,i)=>`<div class="ns-ruled-line">${esc(rawLines[i]||'')}</div>`).join('');
+    const hasCol=(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length>0;
+    const firstOff=hasCol?50.8:46.2, stepMm=(100-2.5-firstOff)/9;
+    const nLines=pg.full?Math.floor((204.5-3-firstOff)/stepMm+1e-6)+1:10;
+    const ruledHtml=Array.from({length:nLines},(_,i)=>`<div class="ns-ruled-line">${esc(lines[i]||'')}</div>`).join('');
     const sep=idx===0&&sample.length>1?'<div class="ficha-cut-line"><span>✂ CORTE NOTA A5</span></div>':'';
     return `
       <div class="ns-card">
@@ -995,7 +1003,7 @@ function mostrarPDF(blob,nombre){
 }
 function exportPDF(){try{exportPDFraw(false)}catch(e){console.error(e);toast('Error al generar el PDF: '+(e.message||e),1)}}
 
-function drawServicioFicha(doc, r, x, y, w, h){
+function drawServicioFicha(doc, r, x, y, w, h, lines, fullPage, halfH){
   const left=x+2;
   const right=x+w-2;
   const innerW=right-left;
@@ -1139,53 +1147,82 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.text('Genera Horas Extras: SI', extraX, row4Y);
   doc.rect(extraX+33.5, row4Y-2.2, chkSize, chkSize);
 
-  // 7. 10 líneas horizontales pautadas para escribir la actuación y filiados
-  const numLines=10;
-  const firstLineY=y+(colabList.length?50.8:46.2);
+  // 7. Líneas pautadas: 10 en media hoja; si hay más texto, la nota ocupa la hoja A5 entera
+  const firstOff=colabList.length?50.8:46.2;
+  const firstLineY=y+firstOff;
+  const stepY=(halfH-2.5-firstOff)/9;
   const bottomLimit=y+h-2.5;
-  const stepY=(bottomLimit-firstLineY)/(numLines-1);
-
-  const fontSizes=[8.0, 7.2, 6.4, 5.7];
-  const maxTextW=innerW-1.6;
-  let chosenSz=fontSizes[fontSizes.length-1];
-  let textLines=[];
-  for(const sz of fontSizes){
-    doc.setFont('helvetica','normal');
-    doc.setFontSize(sz);
-    const paras=[String(r.actuacion||'')];
-    const fils=r.filiados||[];
-    if(fils.length){fils.forEach((p,idx)=>paras.push(formatFiliadoTexto(p,idx)));}
-    (r.vehiculos||[]).forEach(v=>paras.push('Vehículo: '+formatVehiculoTexto(v)));
-    const lns=[];
-    for(const p of paras){
-      for(const sub of p.split(/\r?\n/)){
-        const trimmed=sub.trim();
-        if(!trimmed)continue;
-        lns.push(...doc.splitTextToSize(trimmed, maxTextW));
-      }
-    }
-    chosenSz=sz;
-    textLines=lns;
-    if(lns.length<=numLines)break;
-  }
+  const numLines=fullPage?Math.floor((bottomLimit-firstLineY)/stepY+1e-6)+1:10;
 
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.32);
   doc.setFont('helvetica','normal');
-  doc.setFontSize(chosenSz);
+  doc.setFontSize(NOTA_FONT);
   doc.setTextColor(15, 23, 42);
-
   for(let i=0;i<numLines;i++){
     const ly=firstLineY+i*stepY;
     doc.line(left, ly, right, ly);
-    if(textLines[i]){
-      let txt=textLines[i];
-      if(i===numLines-1 && textLines.length>numLines){
-        txt=txt.replace(/.{0,3}$/,'...');
-      }
-      doc.text(txt, left+0.8, ly-0.9);
+    if(lines[i]) doc.text(lines[i], left+0.8, ly-0.9);
+  }
+  return lines.slice(numLines); // lo que no cabe pasa a hoja de continuación
+}
+
+const NOTA_FONT=8;
+// Líneas de texto de la nota (actuación + filiados + vehículos) ya ajustadas al ancho
+function notaTextLines(doc, r, maxTextW){
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(NOTA_FONT);
+  const paras=[String(r.actuacion||'')];
+  (r.filiados||[]).forEach((p,idx)=>paras.push(formatFiliadoTexto(p,idx)));
+  (r.vehiculos||[]).forEach(v=>paras.push('Vehículo: '+formatVehiculoTexto(v)));
+  const out=[];
+  for(const p of paras){
+    for(const sub of p.split(/\r?\n/)){
+      const t=sub.trim();
+      if(!t)continue;
+      out.push(...doc.splitTextToSize(t, maxTextW));
     }
   }
+  return out;
+}
+// Reparto en hojas: hasta 10 líneas -> media hoja (2 por hoja); más de 10 -> hoja A5 completa
+function layoutNotas(list, linesOf){
+  const pages=[];let cur=null;
+  for(const r of list){
+    const lines=linesOf(r);
+    if(lines.length>10){
+      cur=null;
+      pages.push({full:true,items:[{r,lines}]});
+    }else if(cur&&cur.items.length<2){
+      cur.items.push({r,lines});
+    }else{
+      cur={full:false,items:[{r,lines}]};
+      pages.push(cur);
+    }
+  }
+  return pages;
+}
+// Hoja de continuación (solo si el texto no cabe ni en la hoja A5 completa)
+function drawContinuacion(doc, r, lines, x, y, w, h){
+  const left=x+2, right=x+w-2;
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(9);
+  doc.setTextColor(0,0,0);
+  const sire=(r.sire&&r.sire!=='-')?' · SIRE: '+r.sire:'';
+  doc.text('NOTA DE SERVICIO (continuación) · '+String(r.unidad||'')+' · '+fEScorta(r.fechaISO)+sire, left, y+6);
+  const firstLineY=y+16, stepY=5.7, bottomLimit=y+h-2.5;
+  const n=Math.floor((bottomLimit-firstLineY)/stepY+1e-6)+1;
+  doc.setDrawColor(0,0,0);
+  doc.setLineWidth(0.32);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(NOTA_FONT);
+  doc.setTextColor(15,23,42);
+  for(let i=0;i<n;i++){
+    const ly=firstLineY+i*stepY;
+    doc.line(left, ly, right, ly);
+    if(lines[i]) doc.text(lines[i], left+0.8, ly-0.9);
+  }
+  return lines.slice(n);
 }
 
 function exportPDFraw(share){
@@ -1200,22 +1237,36 @@ function exportPDFraw(share){
   const slotW=pageW-marginX*2;
   const slotH=(pageH-marginTop-marginBottom-gap)/2;
 
-  for(let i=0;i<list.length;i++){
-    if(i>0 && i%2===0)doc.addPage('a5','portrait');
-    const slotIdx=i%2;
-    const y=marginTop+slotIdx*(slotH+gap);
-    drawServicioFicha(doc, list[i], marginX, y, slotW, slotH);
+  const fullH=pageH-marginTop-marginBottom;
+  const maxTextW=slotW-4-1.6;
+  const pages=layoutNotas(list, r=>notaTextLines(doc,r,maxTextW));
 
-    // Línea discontinua de corte entre las 2 notas de la misma hoja A5
-    if(slotIdx===0){
-      const sepY=marginTop+slotH+gap/2;
-      doc.setDrawColor(0,0,0);
-      doc.setLineDashPattern([1.6,1.6],0);
-      doc.setLineWidth(0.35);
-      doc.line(marginX+2, sepY, pageW-marginX-2, sepY);
-      doc.setLineDashPattern([],0);
+  pages.forEach((pg,pi)=>{
+    if(pi>0)doc.addPage('a5','portrait');
+    if(pg.full){
+      // Nota larga: ocupa la hoja A5 entera con líneas hasta abajo
+      const {r,lines}=pg.items[0];
+      let rest=drawServicioFicha(doc, r, marginX, marginTop, slotW, fullH, lines, true, slotH);
+      while(rest.length){
+        doc.addPage('a5','portrait');
+        rest=drawContinuacion(doc, r, rest, marginX, marginTop, slotW, fullH);
+      }
+    }else{
+      pg.items.forEach(({r,lines},slotIdx)=>{
+        const y=marginTop+slotIdx*(slotH+gap);
+        drawServicioFicha(doc, r, marginX, y, slotW, slotH, lines, false, slotH);
+        // Línea discontinua de corte entre las 2 notas de la misma hoja A5
+        if(slotIdx===0){
+          const sepY=marginTop+slotH+gap/2;
+          doc.setDrawColor(0,0,0);
+          doc.setLineDashPattern([1.6,1.6],0);
+          doc.setLineWidth(0.35);
+          doc.line(marginX+2, sepY, pageW-marginX-2, sepY);
+          doc.setLineDashPattern([],0);
+        }
+      });
     }
-  }
+  });
 
   const blob=doc.output('blob'),nombre=nombreBase()+'.pdf';
   mostrarPDF(blob,nombre);
