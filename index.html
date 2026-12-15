@@ -281,6 +281,16 @@ td.nw{white-space:nowrap}
   header{padding-left:12px;padding-right:12px}
   .ficha-grid,.ficha-grid-2{grid-template-columns:1fr}
 }
+@page{size:148mm 210mm;margin:8mm}
+#printA5{display:none}
+@media print{
+  body.printing-a5{margin:0!important;padding:0!important;background:#fff!important}
+  body.printing-a5>*:not(#printA5){display:none!important}
+  body.printing-a5 #printA5{display:block!important}
+  #printA5 .pa5{width:148mm;height:210mm;overflow:hidden;page-break-after:always;break-after:page}
+  #printA5 .pa5:last-child{page-break-after:auto;break-after:auto}
+  #printA5 .pa5 img{display:block;width:148mm;height:209.5mm}
+}
 @media print{
   header,.form,.bar,td.act,th.act,.select-col{display:none!important}
   tr.not-selected{display:none!important}
@@ -302,13 +312,6 @@ td.nw{white-space:nowrap}
 #themeToggle{min-height:30px;padding:5px 9px}
 #pdfModal .pdf-preview-box{max-width:900px;width:min(96vw,900px);max-height:94vh;overflow:auto}
 #pdfFrame{width:100%;height:min(68vh,720px);border:1px solid var(--line);border-radius:8px;background:#fff;margin:8px 0}
-.archive-list{display:grid;gap:8px;margin-top:10px}
-.archive-item{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-.archive-meta{min-width:0;flex:1}
-.archive-meta strong{display:block;overflow-wrap:anywhere}
-.archive-meta small{color:var(--mut)}
-.archive-actions{display:flex;gap:6px;flex-wrap:wrap}
-.archive-empty{color:var(--mut);font-size:13px;padding:10px 0}
 
 </style>
 </head>
@@ -436,7 +439,8 @@ td.nw{white-space:nowrap}
     </div>
     <div class="bar" style="margin-top:10px">
       <button class="pri" id="pdf">Exportar PDF</button>
-      <button class="dan" id="clearAll" style="margin-left:auto">Vaciar turno</button>
+      <button class="dan" id="delSelected" style="margin-left:auto" disabled>Borrar seleccionados</button>
+      <button class="dan" id="clearAll">Vaciar turno</button>
     </div>
     <div class="table-wrap">
       <table>
@@ -445,11 +449,6 @@ td.nw{white-space:nowrap}
       </table>
     </div>
     <div id="empty" class="empty" style="display:none">Todavía no hay actuaciones en este turno. Rellena el formulario y pulsa Guardar actuación.</div>
-    <div class="card" style="margin-top:14px">
-      <h3 style="margin:0 0 4px">Documentos PDF guardados</h3>
-      <p style="margin:0;color:var(--mut);font-size:12px">Se archivan automáticamente al generar el PDF, ordenados por fecha y hora de creación en este dispositivo/navegador.</p>
-      <div id="pdfArchiveList" class="archive-list"><div class="archive-empty">Cargando archivo…</div></div>
-    </div>
   </section>
 </div>
 
@@ -461,6 +460,7 @@ td.nw{white-space:nowrap}
     <button type="button" class="pri" id="pdfShareBtn">Guardar en Archivos / Compartir</button>
     <button type="button" id="pdfMailBtn">Enviar por correo</button>
     <button type="button" id="pdfWaBtn">Enviar por WhatsApp</button>
+    <button type="button" class="pri" id="pdfPrintBtn">🖨️ Imprimir A5</button>
     <a id="pdfDl" class="btnlink" style="flex:1;margin:0">Descargar PDF</a>
     <a id="pdfOpen" class="btnlink" target="_blank" rel="noopener" style="flex:1;margin:0">Abrir aparte</a>
     <button type="button" id="pdfClose">Cerrar</button>
@@ -590,9 +590,18 @@ function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 function getUnidad(){return $('unidad').value==='__M'?$('unidadMan').value.trim():$('unidad').value}
 function setUnidad(v){const k=[...$('unidad').options].some(o=>o.value===v&&o.value!=='__M');$('unidad').value=k?v:'__M';$('unidadMan').value=k?'':v;$('unidadMan').style.display=k?'none':'block'}
 $('unidad').onchange=()=>{const m=$('unidad').value==='__M';$('unidadMan').style.display=m?'block':'none';if(m)$('unidadMan').focus()};
+const UNIDAD_DEFAULT='7-50',UNIDAD_DAY_KEY='ultimaUnidadDia';
+function rememberUnidad(){const v=getUnidad();if(!v)return;try{localStorage.setItem(UNIDAD_DAY_KEY,JSON.stringify({fecha:$('fecha').value||today(),value:v}))}catch(e){}}
+function loadUnidadForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(UNIDAD_DAY_KEY)||'null')}catch(e){};setUnidad(saved&&saved.fecha===($('fecha').value||today())&&saved.value?saved.value:UNIDAD_DEFAULT);}
+$('unidad').addEventListener('change',rememberUnidad);$('unidadMan').addEventListener('input',rememberUnidad);
 
 /* Indicativos */
-function addInd(v=''){
+function addInd(v='',fixed=false){
+  if(fixed){
+    const f=document.createElement('div');f.style.marginBottom='8px';
+    f.innerHTML='<div class="row"><input class="indfixed" value="814119" readonly aria-label="Indicativo fijo" style="font-weight:700;opacity:.85;cursor:not-allowed"></div>';
+    $('inds').appendChild(f);return;
+  }
   const known=INDS.includes(v),w=document.createElement('div');w.style.marginBottom='8px';
   w.innerHTML=`<div class="row"><select class="indsel"><option value="">-- Seleccionar indicativo --</option>${INDS.map(i=>`<option ${i===v?'selected':''}>${i}</option>`).join('')}<option value="__M" ${v&&!known?'selected':''}>Manual...</option></select></div><input class="indman" placeholder="Escribe el indicativo" value="${v&&!known?esc(v):''}" style="margin-top:4px;display:${v&&!known?'block':'none'}">`;
   const sel=w.querySelector('select'),man=w.querySelector('.indman');
@@ -601,32 +610,16 @@ function addInd(v=''){
   $('inds').appendChild(w);
 }
 const IND_DAY_KEY='ultimoIndicativosDia';
-const DEFAULT_IND='814119',DEFAULT_UNIDAD='7-50';
-/* Guarda, por día, la unidad y los indicativos elegidos (se conservan los últimos 14 días) */
-function readDayMap(){try{const m=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null');return(m&&typeof m==='object'&&!m.fecha&&!Array.isArray(m))?m:{}}catch(e){return{}}}
-function rememberInds(){
-  if(editId)return; // no tocar los valores del día mientras se edita un servicio antiguo
-  try{
-    const m=readDayMap(),f=$('fecha').value||today();
-    m[f]={unidad:getUnidad(),values:getInds()};
-    Object.keys(m).sort().slice(0,-14).forEach(k=>delete m[k]);
-    localStorage.setItem(IND_DAY_KEY,JSON.stringify(m));
-  }catch(e){}
-}
-function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];if(!vals[0])vals[0]=DEFAULT_IND;const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
-const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
+function rememberInds(){try{localStorage.setItem(IND_DAY_KEY,JSON.stringify({fecha:$('fecha').value||today(),values:getInds()}))}catch(e){}}
+function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];if(!vals[0])vals[0]='814119';const fixed=vals[0]==='814119';const n=Math.max(2,vals.length);for(let k=0;k<n;k++){if(k===0&&fixed)addInd('814119',true);else addInd(vals[k]||'')}}
+const getInds=()=>[...$('inds').children].map(w=>{const fx=w.querySelector('.indfixed');if(fx)return fx.value;const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
 const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','SAMU','CNP','Bomberos'];
 function addColabora(v=''){const w=document.createElement('div');w.className='row';w.style.marginBottom='6px';w.innerHTML=`<select class="colabsel"><option value="">-- Seleccionar colaboración --</option>${COLAB_OPTIONS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select><button type="button" class="fit sm dan">Quitar</button>`;w.querySelector('button').onclick=()=>w.remove();$('colaboras').appendChild(w)}
 function getColabora(){return [...$('colaboras').querySelectorAll('.colabsel')].map(x=>x.value).filter(Boolean)}
 function setColabora(v){$('colaboras').innerHTML='';(Array.isArray(v)?v:(v?[v]:[])).forEach(x=>addColabora(x));}
-function loadIndsForDate(){
-  const saved=readDayMap()[$('fecha').value||today()];
-  setUnidad(saved&&saved.unidad?saved.unidad:DEFAULT_UNIDAD);
-  setInds(saved&&saved.values&&saved.values.length?saved.values:[DEFAULT_IND,'']);
-}
+function loadIndsForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null')}catch(e){};const hoy=$('fecha').value||today();const vals=saved&&saved.fecha===hoy&&Array.isArray(saved.values)?saved.values.filter(v=>v!=='814119'):[];setInds(['814119',...vals]);}
 $('inds').addEventListener('change',rememberInds);$('inds').addEventListener('input',rememberInds);
-$('unidad').addEventListener('change',rememberInds);$('unidadMan').addEventListener('input',rememberInds);
-$('fecha').addEventListener('change',()=>{if(!editId)loadIndsForDate()});
+$('fecha').addEventListener('change',()=>{if(!editId){loadUnidadForDate();}loadIndsForDate()});
 
 /* Personas filiadas */
 const ROLES_FILIADO=["Reclamante","Propietario","Arrendatario","Implicado","Perjudicado","Conductor","Responsable","Trabajador","Testigo","Familiar","Víctima","Agresor","Pareja"];
@@ -779,7 +772,7 @@ $('demoFiliado').onclick=()=>{
 function resetForm(keepDate){
   editId=null;$('edit').style.display='none';$('save').textContent='Guardar actuación';
   if(!keepDate)$('fecha').value=today();
-  loadIndsForDate();setColabora([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
+  loadUnidadForDate();loadIndsForDate();setColabora([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
   $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
   setFiliados([]);setVehiculos([]);
 }
@@ -791,7 +784,6 @@ $('f').addEventListener('submit',async e=>{
   const r={id:editId||('r'+Date.now()),fechaISO:$('fecha').value,unidad:getUnidad(),indicativos:inds,calle,portal,
     lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||nowHM(),colabora:getColabora(),sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),filiados:getFiliados(),vehiculos:getVehiculos(),ts:Date.now()};
   if(editId){recs=recs.map(x=>x.id===editId?r:x);toast('Actuación actualizada')}else{recs.push(r);toast('Actuación guardada')}
-  rememberInds();
   await persist();resetForm(true);render();
 });
 $('limpiar').onclick=()=>{resetForm();toast('Formulario limpiado')};
@@ -849,6 +841,8 @@ function updateSelectionInfo(){
   $('selectionInfo').textContent=n
     ? n+' servicio(s) marcado(s): se incluirán solo los marcados que coincidan con los filtros'
     : 'Sin selección: se incluirán todos';
+  const b=$('delSelected');
+  if(b){const k=recs.filter(r=>selectedServiceIds.has(r.id)).length;b.disabled=!k;b.textContent=k?'Borrar seleccionados ('+k+')':'Borrar seleccionados'}
 }
 function render(){
   fillTurnos();
@@ -894,7 +888,7 @@ function getPreviewRecords(){
   const draftFils=getFiliados();
   return [{
     fechaISO:$('fecha').value||today(),
-    unidad:getUnidad()||'7-40',
+    unidad:getUnidad()||'7-50',
     indicativos:getInds().length?getInds():['17.472','22.924'],
     lugar:($('calle').value.trim()||'Carrer de Colón')+($('portal').value.trim()?', '+$('portal').value.trim():''),
     hi:$('hi').value||nowHM(),
@@ -1211,6 +1205,8 @@ function exportPDFraw(share){
   const {jsPDF}=window.jspdf;
   // Formato A5 vertical (148mm x 210mm) con 2 Notas de Servicio por hoja A5
   const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a5'});
+  // Pide al visor/impresora imprimir a tamaño real (sin escalar) y elegir bandeja/papel según el tamaño del PDF (A5)
+  try{doc.viewerPreferences({'PrintScaling':'None','PickTrayByPDFSize':true,'FitWindow':true},true)}catch(e){console.warn('viewerPreferences no disponible',e)}
   const pageW=148, pageH=210;
   const marginX=3, marginTop=3, marginBottom=3, gap=4;
   const slotW=pageW-marginX*2;
@@ -1234,7 +1230,6 @@ function exportPDFraw(share){
   }
 
   const blob=doc.output('blob'),nombre=nombreBase()+'.pdf';
-  guardarPDFArchivo(blob,nombre,list.length).then(()=>renderArchivoPDF()).catch(err=>{console.error('No se pudo archivar el PDF',err);toast('PDF generado, pero no se pudo guardar en el archivo',1)});
   mostrarPDF(blob,nombre);
 }
 function exportCSV(){
@@ -1259,15 +1254,8 @@ function copyParte(){
   })].join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Parte copiado')).catch(()=>toast('No se pudo copiar',1));
 }
-// Archivo local de PDFs: conserva los documentos generados en este navegador.
-const PDF_DB='parte_operativo_pdf_archive',PDF_STORE='documentos';
-function abrirDBPDF(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('Este navegador no permite guardar el archivo local'));return;}const req=indexedDB.open(PDF_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(PDF_STORE))db.createObjectStore(PDF_STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('No se pudo abrir el archivo'));});}
-async function guardarPDFArchivo(blob,nombre,total){const db=await abrirDBPDF();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,'readwrite');const createdAt=new Date().toISOString();tx.objectStore(PDF_STORE).put({id:String(Date.now())+'_'+Math.floor(Math.random()*100000),name:nombre,createdAt,total:total||0,blob});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error||new Error('Error guardando PDF'))};});}
-async function obtenerPDFsArchivo(){const db=await abrirDBPDF();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,'readonly'),req=tx.objectStore(PDF_STORE).getAll();req.onsuccess=()=>{db.close();resolve((req.result||[]).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)))};req.onerror=()=>{db.close();reject(req.error||new Error('No se pudo leer el archivo'))};});}
-async function eliminarPDFArchivo(id){const db=await abrirDBPDF();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,'readwrite');tx.objectStore(PDF_STORE).delete(id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};});}
-function fechaHoraArchivo(iso){const d=new Date(iso);return d.toLocaleDateString('es-ES')+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
-async function renderArchivoPDF(){const host=$('pdfArchiveList');try{const docs=await obtenerPDFsArchivo();if(!docs.length){host.innerHTML='<div class="archive-empty">Todavía no hay documentos PDF guardados.</div>';return;}host.innerHTML=docs.map(d=>`<div class="archive-item" data-pdf-id="${esc(d.id)}"><div class="archive-meta"><strong>${esc(d.name)}</strong><small>${fechaHoraArchivo(d.createdAt)} · ${Number(d.total)||0} servicios</small></div><div class="archive-actions"><button type="button" class="sm pri" data-pdf-action="open">Abrir</button><button type="button" class="sm" data-pdf-action="download">Descargar</button><button type="button" class="sm dan" data-pdf-action="delete">Borrar</button></div></div>`).join('');}catch(e){host.innerHTML='<div class="archive-empty">No se pudo cargar el archivo PDF en este navegador.</div>';}}
-$('pdfArchiveList').addEventListener('click',async e=>{const btn=e.target.closest('button[data-pdf-action]');if(!btn)return;const item=btn.closest('[data-pdf-id]');if(!item)return;const id=item.dataset.pdfId;try{const docs=await obtenerPDFsArchivo(),doc=docs.find(x=>x.id===id);if(!doc)return;if(btn.dataset.pdfAction==='delete'){await eliminarPDFArchivo(id);await renderArchivoPDF();toast('Documento eliminado del archivo');return;}const url=URL.createObjectURL(doc.blob);if(btn.dataset.pdfAction==='open'){window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}else{const a=document.createElement('a');a.href=url;a.download=doc.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}}catch(err){console.error(err);toast('No se pudo realizar la acción sobre el PDF',1);}});
+// Limpia el historial de PDF que se guardaba antes en este navegador.
+try{indexedDB.deleteDatabase('parte_operativo_pdf_archive')}catch(e){}
 
 // Preferencia de apariencia clara/oscura, guardada en este navegador.
 function aplicarTema(theme){document.body.classList.toggle('light',theme==='light');$('themeToggle').textContent=theme==='light'?'🌙 Oscuro':'☀️ Claro';$('themeToggle').setAttribute('aria-label',theme==='light'?'Cambiar a modo oscuro':'Cambiar a modo claro');const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='light'?'#f3f6fb':'#0d1119';}
@@ -1278,6 +1266,15 @@ $('pdf').onclick=()=>exportPDF();
 $('fichaPreviewClose').onclick=()=>$('fichaPreviewModal').classList.remove('on');
 $('fichaPreviewPdf').onclick=()=>{$('fichaPreviewModal').classList.remove('on');exportPDF()};
 
+$('delSelected').onclick=()=>{
+  const ids=new Set(recs.filter(r=>selectedServiceIds.has(r.id)).map(r=>r.id));
+  if(!ids.size){toast('No hay servicios seleccionados',1);return}
+  ask('¿Eliminar seleccionados?','Se borrarán '+ids.size+' actuación(es) de "'+sala+'". Esta acción no se puede deshacer.',async()=>{
+    recs=recs.filter(x=>!ids.has(x.id));
+    ids.forEach(id=>selectedServiceIds.delete(id));
+    await persist();render();toast(ids.size+' actuación(es) eliminada(s)')
+  })
+};
 $('clearAll').onclick=()=>{if(!recs.length){toast('No hay actuaciones que borrar',1);return}ask('¿Vaciar turno?','Se eliminarán las '+recs.length+' actuaciones de "'+sala+'".',async()=>{recs=[];await persist();render();toast('Turno vaciado')})};
 $('mNo').onclick=closeAsk;
 $('pdfClose').onclick=()=>$('pdfModal').classList.remove('on');
@@ -1292,6 +1289,60 @@ function enviarPDF(via){
   toast('PDF descargado: adjúntalo en '+(via==='mail'?'el correo':'WhatsApp'));
   setTimeout(()=>{window.open(via==='mail'?'mailto:?subject='+encodeURIComponent('Parte de servicios')+'&body='+encodeURIComponent(texto):'https://wa.me/?text='+encodeURIComponent(texto),'_blank')},600);
 }
+/* Imprimir A5: convierte el PDF en imágenes y las imprime desde una página HTML con @page A5,
+   porque Chrome solo fija el papel automáticamente en páginas HTML (no en su visor de PDF). */
+const PDFJS_VER='3.11.174',PDFJS_BASE='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/'+PDFJS_VER+'/';
+let pdfjsPromise=null;
+function cargarPdfJs(){
+  if(pdfjsPromise)return pdfjsPromise;
+  pdfjsPromise=new Promise((res,rej)=>{
+    const sc=document.createElement('script');sc.src=PDFJS_BASE+'pdf.min.js';
+    sc.onload=async()=>{try{
+      const code=await (await fetch(PDFJS_BASE+'pdf.worker.min.js')).text();
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+      res(window.pdfjsLib);
+    }catch(e){rej(e)}};
+    sc.onerror=()=>rej(new Error('No se pudo cargar el motor de impresión'));
+    document.head.appendChild(sc);
+  }).catch(e=>{pdfjsPromise=null;throw e});
+  return pdfjsPromise;
+}
+async function imprimirPDFA5(blob){
+  if(!blob){toast('No hay PDF para imprimir',1);return}
+  toast('Preparando impresión A5…');
+  try{
+    const lib=await cargarPdfJs();
+    const pdf=await lib.getDocument({data:await blob.arrayBuffer()}).promise;
+    let host=document.getElementById('printA5');
+    if(!host){host=document.createElement('div');host.id='printA5';document.body.appendChild(host)}
+    host.innerHTML='';
+    const imgs=[];
+    for(let n=1;n<=pdf.numPages;n++){
+      const page=await pdf.getPage(n);
+      const vp=page.getViewport({scale:300/72}); // 300 ppp
+      const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+      const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+      await page.render({canvasContext:ctx,viewport:vp}).promise;
+      const img=new Image();img.src=cv.toDataURL('image/png');
+      const pg=document.createElement('div');pg.className='pa5';pg.appendChild(img);host.appendChild(pg);
+      imgs.push(img);
+    }
+    await Promise.all(imgs.map(im=>im.decode?im.decode().catch(()=>{}):Promise.resolve()));
+    // Fuerza papel A5 sin márgenes SOLO durante esta impresión
+    let st=document.getElementById('printA5Style');if(st)st.remove();
+    st=document.createElement('style');st.id='printA5Style';
+    st.textContent='@page{size:148mm 210mm !important;margin:0 !important}';
+    document.head.appendChild(st);
+    document.body.classList.add('printing-a5');
+    const limpiar=()=>{document.body.classList.remove('printing-a5');const x=document.getElementById('printA5Style');if(x)x.remove();const h=document.getElementById('printA5');if(h)h.innerHTML='';window.removeEventListener('afterprint',limpiar)};
+    window.addEventListener('afterprint',limpiar);
+    setTimeout(()=>window.print(),200);
+  }catch(e){
+    console.error(e);document.body.classList.remove('printing-a5');
+    toast('No se pudo preparar la impresión A5: '+(e.message||e),1);
+  }
+}
+$('pdfPrintBtn').onclick=()=>imprimirPDFA5(pdfBlob);
 $('pdfMailBtn').onclick=()=>enviarPDF('mail');
 $('pdfWaBtn').onclick=()=>enviarPDF('wa');
 $('mYes').onclick=()=>{const f=askCb;closeAsk();if(f)f()};
@@ -1441,10 +1492,9 @@ function tick(){
 tick();setInterval(tick,1000);
 $('fecha').value=today();
 $('hi').value=nowHM();
-setInds([]);
+loadUnidadForDate();loadIndsForDate();
 fillCalles();
 render();
-renderArchivoPDF();
 (async()=>{
   try{
     const {data,error}=await sb.auth.getSession();
