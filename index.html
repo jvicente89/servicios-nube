@@ -589,8 +589,15 @@ function addInd(v=''){
   if($('inds').children.length>=2){const b=document.createElement('button');b.type='button';b.className='fit sm dan';b.textContent='Quitar';b.onclick=()=>w.remove();w.firstChild.appendChild(b)}
   $('inds').appendChild(w);
 }
-const IND_DAY_KEY='ultimoIndicativosDia';
-function rememberInds(){try{localStorage.setItem(IND_DAY_KEY,JSON.stringify({fecha:$('fecha').value||today(),values:getInds()}))}catch(e){}}
+const IND_DAY_KEY='ultimoIndicativosDia_'+sala.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+function rememberInds(){
+  try{
+    localStorage.setItem(IND_DAY_KEY,JSON.stringify({
+      fecha:$('fecha').value||today(),
+      values:getInds()
+    }));
+  }catch(e){}
+}
 function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
 const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
 const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','SAMU','CNP','Bomberos'];
@@ -752,7 +759,7 @@ $('demoFiliado').onclick=()=>{
 function resetForm(keepDate){
   editId=null;$('edit').style.display='none';$('save').textContent='Guardar actuación';
   if(!keepDate)$('fecha').value=today();
-  setUnidad('7-40');loadIndsForDate();setColabora([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
+  setUnidad('7-50');loadIndsForDate();setColabora([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
   $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
   setFiliados([]);setVehiculos([]);
 }
