@@ -601,16 +601,32 @@ function addInd(v=''){
   $('inds').appendChild(w);
 }
 const IND_DAY_KEY='ultimoIndicativosDia';
-function rememberInds(){try{localStorage.setItem(IND_DAY_KEY,JSON.stringify({fecha:$('fecha').value||today(),values:getInds()}))}catch(e){}}
-function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];if(!vals[0])vals[0]='814119';const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
+const DEFAULT_IND='814119',DEFAULT_UNIDAD='7-50';
+/* Guarda, por día, la unidad y los indicativos elegidos (se conservan los últimos 14 días) */
+function readDayMap(){try{const m=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null');return(m&&typeof m==='object'&&!m.fecha&&!Array.isArray(m))?m:{}}catch(e){return{}}}
+function rememberInds(){
+  if(editId)return; // no tocar los valores del día mientras se edita un servicio antiguo
+  try{
+    const m=readDayMap(),f=$('fecha').value||today();
+    m[f]={unidad:getUnidad(),values:getInds()};
+    Object.keys(m).sort().slice(0,-14).forEach(k=>delete m[k]);
+    localStorage.setItem(IND_DAY_KEY,JSON.stringify(m));
+  }catch(e){}
+}
+function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];if(!vals[0])vals[0]=DEFAULT_IND;const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
 const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
 const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','SAMU','CNP','Bomberos'];
 function addColabora(v=''){const w=document.createElement('div');w.className='row';w.style.marginBottom='6px';w.innerHTML=`<select class="colabsel"><option value="">-- Seleccionar colaboración --</option>${COLAB_OPTIONS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select><button type="button" class="fit sm dan">Quitar</button>`;w.querySelector('button').onclick=()=>w.remove();$('colaboras').appendChild(w)}
 function getColabora(){return [...$('colaboras').querySelectorAll('.colabsel')].map(x=>x.value).filter(Boolean)}
 function setColabora(v){$('colaboras').innerHTML='';(Array.isArray(v)?v:(v?[v]:[])).forEach(x=>addColabora(x));}
-function loadIndsForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null')}catch(e){};setInds(saved&&saved.fecha===($('fecha').value||today())?saved.values:['814119','']);}
+function loadIndsForDate(){
+  const saved=readDayMap()[$('fecha').value||today()];
+  setUnidad(saved&&saved.unidad?saved.unidad:DEFAULT_UNIDAD);
+  setInds(saved&&saved.values&&saved.values.length?saved.values:[DEFAULT_IND,'']);
+}
 $('inds').addEventListener('change',rememberInds);$('inds').addEventListener('input',rememberInds);
-$('fecha').addEventListener('change',()=>loadIndsForDate());
+$('unidad').addEventListener('change',rememberInds);$('unidadMan').addEventListener('input',rememberInds);
+$('fecha').addEventListener('change',()=>{if(!editId)loadIndsForDate()});
 
 /* Personas filiadas */
 const ROLES_FILIADO=["Reclamante","Propietario","Arrendatario","Implicado","Perjudicado","Conductor","Responsable","Trabajador","Testigo","Familiar","Víctima","Agresor","Pareja"];
@@ -763,7 +779,7 @@ $('demoFiliado').onclick=()=>{
 function resetForm(keepDate){
   editId=null;$('edit').style.display='none';$('save').textContent='Guardar actuación';
   if(!keepDate)$('fecha').value=today();
-  setUnidad('7-40');loadIndsForDate();setColabora([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
+  loadIndsForDate();setColabora([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
   $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
   setFiliados([]);setVehiculos([]);
 }
@@ -775,6 +791,7 @@ $('f').addEventListener('submit',async e=>{
   const r={id:editId||('r'+Date.now()),fechaISO:$('fecha').value,unidad:getUnidad(),indicativos:inds,calle,portal,
     lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||nowHM(),colabora:getColabora(),sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),filiados:getFiliados(),vehiculos:getVehiculos(),ts:Date.now()};
   if(editId){recs=recs.map(x=>x.id===editId?r:x);toast('Actuación actualizada')}else{recs.push(r);toast('Actuación guardada')}
+  rememberInds();
   await persist();resetForm(true);render();
 });
 $('limpiar').onclick=()=>{resetForm();toast('Formulario limpiado')};
