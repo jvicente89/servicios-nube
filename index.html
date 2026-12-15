@@ -436,11 +436,6 @@ td.nw{white-space:nowrap}
     </div>
     <div class="bar" style="margin-top:10px">
       <button class="pri" id="pdf">Exportar PDF</button>
-      <button id="vistaFicha">Vista ficha / Imprimir</button>
-      <button id="pdfShare">Compartir PDF</button>
-      <button id="csv">Exportar CSV</button>
-      <button id="copy">Copiar parte</button>
-      <button id="print">Imprimir</button>
       <button class="dan" id="clearAll" style="margin-left:auto">Vaciar turno</button>
     </div>
     <div class="table-wrap">
@@ -460,11 +455,12 @@ td.nw{white-space:nowrap}
 
 <div id="modal" class="modal"><div class="box"><h3 id="mTitle" style="margin:0 0 6px"></h3><p id="mText" style="color:var(--mut);margin:0 0 16px"></p><div class="row"><button type="button" id="mNo">Cancelar</button><button type="button" class="dan" id="mYes">Borrar</button></div></div></div>
 <div id="pdfModal" class="modal"><div class="box pdf-preview-box">
-  <h3 style="margin:0 0 6px">Vista previa del PDF</h3>
+  <h3 style="margin:0 0 6px">PDF generado</h3>
   <p id="pdfName" style="color:var(--mut);margin:0 0 8px;word-break:break-all"></p>
-  <iframe id="pdfFrame" title="Vista previa del documento PDF"></iframe>
   <div class="row" style="flex-wrap:wrap">
     <button type="button" class="pri" id="pdfShareBtn">Guardar en Archivos / Compartir</button>
+    <button type="button" id="pdfMailBtn">Enviar por correo</button>
+    <button type="button" id="pdfWaBtn">Enviar por WhatsApp</button>
     <a id="pdfDl" class="btnlink" style="flex:1;margin:0">Descargar PDF</a>
     <a id="pdfOpen" class="btnlink" target="_blank" rel="noopener" style="flex:1;margin:0">Abrir aparte</a>
     <button type="button" id="pdfClose">Cerrar</button>
@@ -994,7 +990,6 @@ function mostrarPDF(blob,nombre){
   if(pdfUrl)URL.revokeObjectURL(pdfUrl);
   pdfBlob=blob;pdfNombre=nombre;pdfUrl=URL.createObjectURL(blob);pdfFile=new File([blob],nombre,{type:'application/pdf'});
   $('pdfName').textContent=nombre;$('pdfOpen').href=pdfUrl;$('pdfDl').href=pdfUrl;$('pdfDl').download=nombre;
-  $('pdfFrame').src=pdfUrl+'#toolbar=1&navpanes=0';
   $('pdfModal').classList.add('on');
 }
 function exportPDF(){try{exportPDFraw(false)}catch(e){console.error(e);toast('Error al generar el PDF: '+(e.message||e),1)}}
@@ -1263,11 +1258,9 @@ let temaActual='dark';try{temaActual=localStorage.getItem('parte_tema')||'dark'}
 $('themeToggle').onclick=()=>{temaActual=temaActual==='dark'?'light':'dark';try{localStorage.setItem('parte_tema',temaActual)}catch(e){}aplicarTema(temaActual)};
 
 $('pdf').onclick=()=>exportPDF();
-$('vistaFicha').onclick=openFichaPreview;
 $('fichaPreviewClose').onclick=()=>$('fichaPreviewModal').classList.remove('on');
 $('fichaPreviewPdf').onclick=()=>{$('fichaPreviewModal').classList.remove('on');exportPDF()};
-$('pdfShare').onclick=()=>exportPDF();
-$('csv').onclick=exportCSV;$('copy').onclick=copyParte;$('print').onclick=()=>window.print();
+
 $('clearAll').onclick=()=>{if(!recs.length){toast('No hay actuaciones que borrar',1);return}ask('¿Vaciar turno?','Se eliminarán las '+recs.length+' actuaciones de "'+sala+'".',async()=>{recs=[];await persist();render();toast('Turno vaciado')})};
 $('mNo').onclick=closeAsk;
 $('pdfClose').onclick=()=>$('pdfModal').classList.remove('on');
@@ -1275,6 +1268,15 @@ $('pdfShareBtn').onclick=()=>{
   if(pdfFile&&navigator.canShare&&navigator.canShare({files:[pdfFile]}))navigator.share({files:[pdfFile],title:'Parte de servicios'}).catch(()=>{});
   else {const a=document.createElement('a');a.href=pdfUrl;a.download=pdfNombre;a.click();toast('PDF descargado');}
 };
+function enviarPDF(via){
+  const texto='Parte de servicios: '+pdfNombre;
+  if(pdfFile&&navigator.canShare&&navigator.canShare({files:[pdfFile]})){navigator.share({files:[pdfFile],title:'Parte de servicios',text:texto}).catch(()=>{});return}
+  const a=document.createElement('a');a.href=pdfUrl;a.download=pdfNombre;document.body.appendChild(a);a.click();a.remove();
+  toast('PDF descargado: adjúntalo en '+(via==='mail'?'el correo':'WhatsApp'));
+  setTimeout(()=>{window.open(via==='mail'?'mailto:?subject='+encodeURIComponent('Parte de servicios')+'&body='+encodeURIComponent(texto):'https://wa.me/?text='+encodeURIComponent(texto),'_blank')},600);
+}
+$('pdfMailBtn').onclick=()=>enviarPDF('mail');
+$('pdfWaBtn').onclick=()=>enviarPDF('wa');
 $('mYes').onclick=()=>{const f=askCb;closeAsk();if(f)f()};
 
 /* Callejero oficial */
