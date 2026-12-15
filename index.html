@@ -18,6 +18,13 @@
   --sab:env(safe-area-inset-bottom,0px);
   --bg:#0d1119;--card:#151b28;--line:#273148;--tx:#e8edf6;--mut:#8b97ad;--ac:#3b82f6;--ok:#34d399;--bad:#f87171
 }
+body.light{--bg:#f3f6fb;--card:#ffffff;--line:#d6deea;--tx:#172033;--mut:#64748b;--ac:#2563eb;--ok:#059669;--bad:#dc2626}
+body.light button{background:#edf2f8;color:#172033}
+body.light button:hover{background:#e2eaf5}
+body.light button.pri{background:var(--ac);color:#fff}
+body.light .tag{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd}
+body.light .filiado-card,body.light .vehiculo-card{background:#f8fafc}
+body.light .fil-in-act{color:#334155}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{
   margin:0;
@@ -214,7 +221,7 @@ td.nw{white-space:nowrap}
   margin-top:8px;
   flex-wrap:wrap;
 }
-.ns-colabora{font-size:10px;margin:2px 0 0 4px;text-align:left;display:flex;align-items:flex-end;gap:4px}.ns-colabora-val{min-width:180px!important;text-align:left!important;flex:1 1 auto}
+.ns-colabora{font-size:10px;margin:2px 0 0 4px;text-align:left;display:flex;align-items:flex-end;gap:4px}.ns-colabora-val{min-width:280px!important;text-align:left!important;flex:1 1 auto}
 .ns-gray-bar{
   height:13px;
   background:#808080;
@@ -292,13 +299,23 @@ td.nw{white-space:nowrap}
 #authStatus{font-size:13px;color:var(--mut);margin-top:10px;min-height:18px}
 #sessionBar{display:none;align-items:center;gap:8px;color:var(--mut);font-size:12px}
 #sessionBar button{min-height:30px;padding:5px 9px}
+#themeToggle{min-height:30px;padding:5px 9px}
+#pdfModal .pdf-preview-box{max-width:900px;width:min(96vw,900px);max-height:94vh;overflow:auto}
+#pdfFrame{width:100%;height:min(68vh,720px);border:1px solid var(--line);border-radius:8px;background:#fff;margin:8px 0}
+.archive-list{display:grid;gap:8px;margin-top:10px}
+.archive-item{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.archive-meta{min-width:0;flex:1}
+.archive-meta strong{display:block;overflow-wrap:anywhere}
+.archive-meta small{color:var(--mut)}
+.archive-actions{display:flex;gap:6px;flex-wrap:wrap}
+.archive-empty{color:var(--mut);font-size:13px;padding:10px 0}
 
 </style>
 </head>
 <body>
 <header>
   <div><h1 style="display:inline">Parte Operativo Valencia</h1><span class="tag">TURNO: NOCHE</span></div>
-  <div style="display:flex;align-items:center;gap:10px"><div id="clock"></div><div id="sessionBar"><span id="sessionEmail"></span><button type="button" id="signOut" class="sm">Salir</button></div></div>
+  <div style="display:flex;align-items:center;gap:10px"><button type="button" id="themeToggle" class="sm" aria-label="Cambiar tema">☀️ Claro</button><div id="clock"></div><div id="sessionBar"><span id="sessionEmail"></span><button type="button" id="signOut" class="sm">Salir</button></div></div>
 </header>
 
 <section id="authPanel">
@@ -367,16 +384,18 @@ td.nw{white-space:nowrap}
 		<option>Vigilancia ocio nocturno - sin novedad</option>
 		<option>Vigilancia vehículos mal estacionados - sin novedad</option>
 		<option>Moletias por ruido - Personada la patrulla se le indica de las molestias causadas cesando estos</option>
-	    <option>Molestias por ruido - Personada la patrulla se le indica de la problematica, se realiza acta denuncia por contaminacion acustica</option>
+	        <option>Molestias por ruido - Personada la patrulla se le indica de la problematica, se realiza acta denuncia por contaminacion acustica</option>
 		<option>Molestias por ruido - Personada la patrulla no se observa a nadie en el lugar, tampoco se escucha nada</option>
 		<option>Salto de alarma edificio público, personada la patrulla no se observa nada anomalo</option>
 		<option>Botellon en vía pública, personada la patrulla no se observa a nadie en el lugar</option>
 		<option>Vehiculo obstaculando la circulación, personada la patrulla no se encuentra el vehiculo en el lugar</option>
+                <option>Vehiculo obstaculando la circulación, personada la patrulla se denuncia el vehiculo</option>
 		<option>Persona en el suelo posiblemente en estado de embriaguez no responde, personada la patrulla no se observa a nadie en el lugar</option>
 		<option>Vehiculo estacionado en zona Vado, personada la patrulla no se encuentra el vehiculo en el lugar</option>
 		<option>Vehiculo estacionado en zona reservada para minusvalidos, personada la patrulla no se encuentra el vehiculo en el lugar</option>
-		<option>Protocolo vehiculos estacionados por acto festivo numero protocolo: </option>
-        <option>Identificación persona sospechosa, sin nada pendiente</option>
+		<option>Protocolo vehiculos estacionados por acto festivo numero protocolo:</option>
+                <option>Identificación persona sospechosa, sin nada pendiente</option>
+                <option>Personada la patrulla en el lugar, se encuentra CNP haciendose cargo del servicio, Indicativo:</option>
       </select>
       <textarea id="act" rows="3" style="margin-top:6px" placeholder="Elige arriba o escribe libremente"></textarea>
 
@@ -405,10 +424,10 @@ td.nw{white-space:nowrap}
 
   <section class="card">
     <div class="bar">
-      <input id="q" placeholder="Filtrar por unidad, calle o SIRE...">
+      <input id="q" placeholder="Buscar por fecha, unidad, indicativo, calle, SIRE, actuación, matrícula..." aria-label="Buscar actuaciones">
       <select id="turnoSel"></select>
       <select id="fu"><option value="">Todas las unidades</option></select>
-      <span id="count" style="color:var(--mut);font-size:13px"></span>
+      <span id="count" style="color:var(--mut);font-size:13px;font-weight:700"></span>
     </div>
     <div class="bar" style="margin-top:10px">
       <button type="button" id="selectAllServices" class="sm">Seleccionar todos</button>
@@ -431,17 +450,25 @@ td.nw{white-space:nowrap}
       </table>
     </div>
     <div id="empty" class="empty" style="display:none">Todavía no hay actuaciones en este turno. Rellena el formulario y pulsa Guardar actuación.</div>
+    <div class="card" style="margin-top:14px">
+      <h3 style="margin:0 0 4px">Documentos PDF guardados</h3>
+      <p style="margin:0;color:var(--mut);font-size:12px">Se archivan automáticamente al generar el PDF, ordenados por fecha y hora de creación en este dispositivo/navegador.</p>
+      <div id="pdfArchiveList" class="archive-list"><div class="archive-empty">Cargando archivo…</div></div>
+    </div>
   </section>
 </div>
 
 <div id="modal" class="modal"><div class="box"><h3 id="mTitle" style="margin:0 0 6px"></h3><p id="mText" style="color:var(--mut);margin:0 0 16px"></p><div class="row"><button type="button" id="mNo">Cancelar</button><button type="button" class="dan" id="mYes">Borrar</button></div></div></div>
-<div id="pdfModal" class="modal"><div class="box">
-  <h3 style="margin:0 0 6px">PDF listo</h3>
-  <p id="pdfName" style="color:var(--mut);margin:0 0 14px;word-break:break-all"></p>
-  <button type="button" class="pri" id="pdfShareBtn" style="width:100%;margin-bottom:8px">Guardar en Archivos / Compartir</button>
-  <a id="pdfOpen" class="btnlink" target="_blank" rel="noopener">Abrir PDF</a>
-  <a id="pdfDl" class="btnlink">Descargar</a>
-  <button type="button" id="pdfClose" style="width:100%">Cerrar</button>
+<div id="pdfModal" class="modal"><div class="box pdf-preview-box">
+  <h3 style="margin:0 0 6px">Vista previa del PDF</h3>
+  <p id="pdfName" style="color:var(--mut);margin:0 0 8px;word-break:break-all"></p>
+  <iframe id="pdfFrame" title="Vista previa del documento PDF"></iframe>
+  <div class="row" style="flex-wrap:wrap">
+    <button type="button" class="pri" id="pdfShareBtn">Guardar en Archivos / Compartir</button>
+    <a id="pdfDl" class="btnlink" style="flex:1;margin:0">Descargar PDF</a>
+    <a id="pdfOpen" class="btnlink" target="_blank" rel="noopener" style="flex:1;margin:0">Abrir aparte</a>
+    <button type="button" id="pdfClose">Cerrar</button>
+  </div>
 </div></div>
 
 <!-- Modal de vista previa visual de la ficha A5 con persona filiada dentro del cuadro de Actuación -->
@@ -794,7 +821,9 @@ function filtered(){
   const q=norm($('q').value),u=$('fu').value,t=turnoElegido;
   return sorted().filter(r=>{
     const filStr=(r.filiados||[]).map((p,i)=>formatFiliadoTexto(p,i)).join(' ');
-    return (!t||turnoDe(r)===t)&&(!u||r.unidad===u)&&(!q||norm([r.unidad,(r.indicativos||[]).join(' '),r.lugar,r.sire,r.actuacion,filStr,(r.vehiculos||[]).map(formatVehiculoTexto).join(' ')].join(' ')).includes(q));
+    const colabStr=(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).join(' ');
+    const vehStr=(r.vehiculos||[]).map(v=>[v.marca,v.modelo,v.matricula,formatVehiculoTexto(v)].join(' ')).join(' ');
+    return (!t||turnoDe(r)===t)&&(!u||r.unidad===u)&&(!q||norm([r.fechaISO,fES(r.fechaISO),r.hi,r.hf,r.unidad,(r.indicativos||[]).join(' '),colabStr,r.lugar,r.sire,r.actuacion,filStr,vehStr].join(' ')).includes(q));
   });
 }
 // Si no se marca ningún servicio, las acciones incluyen todos los que estén filtrados.
@@ -811,7 +840,7 @@ function updateSelectionInfo(){
 function render(){
   fillTurnos();
   const list=filtered();
-  $('count').textContent=list.length===recs.length?recs.length+' registros':list.length+' de '+recs.length;
+  $('count').textContent='Número de servicios: '+list.length+(list.length!==recs.length?' visibles · '+recs.length+' total':'');
   $('empty').style.display=recs.length?'none':'block';
   $('tb').innerHTML=list.map(r=>{
     const fils=r.filiados||[];
@@ -929,9 +958,9 @@ function openFichaPreview(){
         </div>
 
         <div class="ns-row-meta">
-          <div class="ns-line-field"><span>Indicativo:</span><span class="ns-line-val" style="min-width:22px">${esc(r.unidad)}</span></div>
+          <div class="ns-line-field"><span>Indicativo:</span><span class="ns-line-val" style="min-width:52px">${esc(r.unidad)}</span></div>
           <div class="ns-line-field"><span>Turno:</span><span class="ns-line-val" style="min-width:44px">NOCHE</span></div>
-          <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:95px">${esc(polStr)}</span></div>
+          <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:190px">${esc(polStr)}</span></div>
           <div class="ns-line-field"><span>Dia:</span><span class="ns-line-val" style="min-width:46px">${esc(fEScorta(r.fechaISO))}</span></div>
         </div>
         ${(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length?`<div class="ns-colabora"><b>Colabora:</b><span class="ns-line-val ns-colabora-val">${esc((Array.isArray(r.colabora)?r.colabora:[r.colabora]).join(' / '))}</span></div>`:''}
@@ -965,9 +994,10 @@ function mostrarPDF(blob,nombre){
   if(pdfUrl)URL.revokeObjectURL(pdfUrl);
   pdfBlob=blob;pdfNombre=nombre;pdfUrl=URL.createObjectURL(blob);pdfFile=new File([blob],nombre,{type:'application/pdf'});
   $('pdfName').textContent=nombre;$('pdfOpen').href=pdfUrl;$('pdfDl').href=pdfUrl;$('pdfDl').download=nombre;
+  $('pdfFrame').src=pdfUrl+'#toolbar=1&navpanes=0';
   $('pdfModal').classList.add('on');
 }
-function exportPDF(share){try{exportPDFraw(share)}catch(e){console.error(e);toast('Error al generar el PDF: '+(e.message||e),1)}}
+function exportPDF(){try{exportPDFraw(false)}catch(e){console.error(e);toast('Error al generar el PDF: '+(e.message||e),1)}}
 
 function drawServicioFicha(doc, r, x, y, w, h){
   const left=x+2;
@@ -990,17 +1020,15 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.setFont('helvetica','bold');
   doc.setFontSize(9.5);
   const uStartX=centerX-16;
-  const uLineX1=uStartX+12.5;
-  const uLineX2=uLineX1+19;
   doc.text('SIRE:', uStartX, y+14.2);
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.3);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8.5);
+  const sireW=28; // línea fija larga, como en la plantilla anterior
+  const uLineX1=centerX+1.5-sireW/2, uLineX2=uLineX1+sireW;
   doc.line(uLineX1, y+14.7, uLineX2, y+14.7);
-  if(sireVal){
-    doc.setFont('helvetica','normal');
-    doc.setFontSize(8.5);
-    doc.text(doc.splitTextToSize(sireVal, uLineX2-uLineX1-1)[0], (uLineX1+uLineX2)/2, y+13.8, {align:'center'});
-  }
+  if(sireVal) doc.text(sireVal, (uLineX1+uLineX2)/2, y+13.8, {align:'center'});
 
   // 3. Línea de metadatos: Indicativo | Turno | Pol | Dia
   const row2Y=y+21.2;
@@ -1010,11 +1038,12 @@ function drawServicioFicha(doc, r, x, y, w, h){
 
   // Indicativo (7-40, 7-50, etc.)
   doc.text('Indicativo:', left, row2Y);
-  const indL1=left+14.8, indL2=left+27.5;
+  const indTxt=String(r.unidad||'');
+  const indCenter=left+21.15;
+  const indW=13; // línea fija larga para el indicativo
+  const indL1=indCenter-indW/2, indL2=indL1+indW;
   doc.line(indL1, row2Y+0.5, indL2, row2Y+0.5);
-  if(r.unidad){
-    doc.text(doc.splitTextToSize(String(r.unidad), indL2-indL1-1)[0], (indL1+indL2)/2, row2Y-0.3, {align:'center'});
-  }
+  if(indTxt) doc.text(indTxt, indCenter, row2Y-0.3, {align:'center'});
 
   // Turno
   const turX=indL2+2.5;
@@ -1028,23 +1057,25 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.text('Pol:', polX, row2Y);
   const diaX=right-24;
   const polL1=polX+6.2, polL2=diaX-2.5;
-  doc.line(polL1, row2Y+0.5, polL2, row2Y+0.5);
   const polTxt=(r.indicativos||[]).join(' / ');
+  const polW=Math.max(3,polL2-polL1);
   if(polTxt){
-    let fs=8;
-    doc.setFont('helvetica','normal');
-    while(fs>5.2){doc.setFontSize(fs);if(doc.getTextWidth(polTxt)<=polL2-polL1-1)break;fs-=0.25;}
-    doc.text(polTxt, (polL1+polL2)/2, row2Y-0.3, {align:'center'});
-    doc.setFontSize(8.5);
+    let fs=8;doc.setFont('helvetica','normal');
+    while(fs>5.2){doc.setFontSize(fs);if(doc.getTextWidth(polTxt)<=polW-2)break;fs-=0.25;}
   }
+  doc.line(polL1, row2Y+0.5, polL1+polW, row2Y+0.5);
+  if(polTxt) doc.text(polTxt, polL1+polW/2, row2Y-0.3, {align:'center'});
+  doc.setFontSize(8.5);
 
   // Colabora debajo de Pol: se ajusta el tamaño para incluir TODOS los colaboradores.
   const colabList=Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[]);
   if(colabList.length){
     const colabTxt=colabList.join(' / '), colabStart=polX+12.5, colabEnd=polL2;
-    doc.setFontSize(7.5);doc.text('Colabora:',polX,row2Y+4.2);doc.setLineWidth(0.25);doc.line(colabStart-0.5,row2Y+4.5,colabEnd,row2Y+4.5);
+    doc.setFontSize(7.5);doc.text('Colabora:',polX,row2Y+4.2);doc.setLineWidth(0.25);
     let cfs=7.2;doc.setFont('helvetica','normal');
-    while(cfs>4.8){doc.setFontSize(cfs);if(doc.getTextWidth(colabTxt)<=colabEnd-colabStart-1)break;cfs-=0.2;}
+    const colabW=Math.max(3,colabEnd-colabStart);
+    while(cfs>4.8){doc.setFontSize(cfs);if(doc.getTextWidth(colabTxt)<=colabW-1)break;cfs-=0.2;}
+    doc.line(colabStart-0.5,row2Y+4.5,colabStart-0.5+colabW,row2Y+4.5);
     doc.text(colabTxt,colabStart,row2Y+4.0);doc.setFontSize(8.5);
   }
 
@@ -1191,11 +1222,7 @@ function exportPDFraw(share){
   }
 
   const blob=doc.output('blob'),nombre=nombreBase()+'.pdf';
-  const file=new File([blob],nombre,{type:'application/pdf'});
-  if(share&&navigator.canShare&&navigator.canShare({files:[file]})){
-    navigator.share({files:[file],title:nombre}).catch(()=>{});
-    return;
-  }
+  guardarPDFArchivo(blob,nombre,list.length).then(()=>renderArchivoPDF()).catch(err=>{console.error('No se pudo archivar el PDF',err);toast('PDF generado, pero no se pudo guardar en el archivo',1)});
   mostrarPDF(blob,nombre);
 }
 function exportCSV(){
@@ -1220,18 +1247,33 @@ function copyParte(){
   })].join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Parte copiado')).catch(()=>toast('No se pudo copiar',1));
 }
-$('pdf').onclick=()=>exportPDF(false);
+// Archivo local de PDFs: conserva los documentos generados en este navegador.
+const PDF_DB='parte_operativo_pdf_archive',PDF_STORE='documentos';
+function abrirDBPDF(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('Este navegador no permite guardar el archivo local'));return;}const req=indexedDB.open(PDF_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(PDF_STORE))db.createObjectStore(PDF_STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('No se pudo abrir el archivo'));});}
+async function guardarPDFArchivo(blob,nombre,total){const db=await abrirDBPDF();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,'readwrite');const createdAt=new Date().toISOString();tx.objectStore(PDF_STORE).put({id:String(Date.now())+'_'+Math.floor(Math.random()*100000),name:nombre,createdAt,total:total||0,blob});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error||new Error('Error guardando PDF'))};});}
+async function obtenerPDFsArchivo(){const db=await abrirDBPDF();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,'readonly'),req=tx.objectStore(PDF_STORE).getAll();req.onsuccess=()=>{db.close();resolve((req.result||[]).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)))};req.onerror=()=>{db.close();reject(req.error||new Error('No se pudo leer el archivo'))};});}
+async function eliminarPDFArchivo(id){const db=await abrirDBPDF();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,'readwrite');tx.objectStore(PDF_STORE).delete(id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};});}
+function fechaHoraArchivo(iso){const d=new Date(iso);return d.toLocaleDateString('es-ES')+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
+async function renderArchivoPDF(){const host=$('pdfArchiveList');try{const docs=await obtenerPDFsArchivo();if(!docs.length){host.innerHTML='<div class="archive-empty">Todavía no hay documentos PDF guardados.</div>';return;}host.innerHTML=docs.map(d=>`<div class="archive-item" data-pdf-id="${esc(d.id)}"><div class="archive-meta"><strong>${esc(d.name)}</strong><small>${fechaHoraArchivo(d.createdAt)} · ${Number(d.total)||0} servicios</small></div><div class="archive-actions"><button type="button" class="sm pri" data-pdf-action="open">Abrir</button><button type="button" class="sm" data-pdf-action="download">Descargar</button><button type="button" class="sm dan" data-pdf-action="delete">Borrar</button></div></div>`).join('');}catch(e){host.innerHTML='<div class="archive-empty">No se pudo cargar el archivo PDF en este navegador.</div>';}}
+$('pdfArchiveList').addEventListener('click',async e=>{const btn=e.target.closest('button[data-pdf-action]');if(!btn)return;const item=btn.closest('[data-pdf-id]');if(!item)return;const id=item.dataset.pdfId;try{const docs=await obtenerPDFsArchivo(),doc=docs.find(x=>x.id===id);if(!doc)return;if(btn.dataset.pdfAction==='delete'){await eliminarPDFArchivo(id);await renderArchivoPDF();toast('Documento eliminado del archivo');return;}const url=URL.createObjectURL(doc.blob);if(btn.dataset.pdfAction==='open'){window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}else{const a=document.createElement('a');a.href=url;a.download=doc.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}}catch(err){console.error(err);toast('No se pudo realizar la acción sobre el PDF',1);}});
+
+// Preferencia de apariencia clara/oscura, guardada en este navegador.
+function aplicarTema(theme){document.body.classList.toggle('light',theme==='light');$('themeToggle').textContent=theme==='light'?'🌙 Oscuro':'☀️ Claro';$('themeToggle').setAttribute('aria-label',theme==='light'?'Cambiar a modo oscuro':'Cambiar a modo claro');const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='light'?'#f3f6fb':'#0d1119';}
+let temaActual='dark';try{temaActual=localStorage.getItem('parte_tema')||'dark'}catch(e){}aplicarTema(temaActual);
+$('themeToggle').onclick=()=>{temaActual=temaActual==='dark'?'light':'dark';try{localStorage.setItem('parte_tema',temaActual)}catch(e){}aplicarTema(temaActual)};
+
+$('pdf').onclick=()=>exportPDF();
 $('vistaFicha').onclick=openFichaPreview;
 $('fichaPreviewClose').onclick=()=>$('fichaPreviewModal').classList.remove('on');
-$('fichaPreviewPdf').onclick=()=>{$('fichaPreviewModal').classList.remove('on');exportPDF(false)};
-$('pdfShare').onclick=()=>exportPDF(true);
+$('fichaPreviewPdf').onclick=()=>{$('fichaPreviewModal').classList.remove('on');exportPDF()};
+$('pdfShare').onclick=()=>exportPDF();
 $('csv').onclick=exportCSV;$('copy').onclick=copyParte;$('print').onclick=()=>window.print();
 $('clearAll').onclick=()=>{if(!recs.length){toast('No hay actuaciones que borrar',1);return}ask('¿Vaciar turno?','Se eliminarán las '+recs.length+' actuaciones de "'+sala+'".',async()=>{recs=[];await persist();render();toast('Turno vaciado')})};
 $('mNo').onclick=closeAsk;
 $('pdfClose').onclick=()=>$('pdfModal').classList.remove('on');
 $('pdfShareBtn').onclick=()=>{
   if(pdfFile&&navigator.canShare&&navigator.canShare({files:[pdfFile]}))navigator.share({files:[pdfFile],title:'Parte de servicios'}).catch(()=>{});
-  else toast('Abre el PDF y usa Compartir en Safari',1);
+  else {const a=document.createElement('a');a.href=pdfUrl;a.download=pdfNombre;a.click();toast('PDF descargado');}
 };
 $('mYes').onclick=()=>{const f=askCb;closeAsk();if(f)f()};
 
@@ -1383,6 +1425,7 @@ $('hi').value=nowHM();
 setInds([]);
 fillCalles();
 render();
+renderArchivoPDF();
 (async()=>{
   try{
     const {data,error}=await sb.auth.getSession();
