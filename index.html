@@ -302,13 +302,6 @@ td.nw{white-space:nowrap}
 #themeToggle{min-height:30px;padding:5px 9px}
 #pdfModal .pdf-preview-box{max-width:900px;width:min(96vw,900px);max-height:94vh;overflow:auto}
 #pdfFrame{width:100%;height:min(68vh,720px);border:1px solid var(--line);border-radius:8px;background:#fff;margin:8px 0}
-.archive-list{display:grid;gap:8px;margin-top:10px}
-.archive-item{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-.archive-meta{min-width:0;flex:1}
-.archive-meta strong{display:block;overflow-wrap:anywhere}
-.archive-meta small{color:var(--mut)}
-.archive-actions{display:flex;gap:6px;flex-wrap:wrap}
-.archive-empty{color:var(--mut);font-size:13px;padding:10px 0}
 
 </style>
 </head>
@@ -436,6 +429,7 @@ td.nw{white-space:nowrap}
     </div>
     <div class="bar" style="margin-top:10px">
       <button class="pri" id="pdf">Exportar PDF</button>
+      <button type="button" class="dan" id="deleteSelected" style="display:none">Borrar seleccionados</button>
       <button class="dan" id="clearAll" style="margin-left:auto">Vaciar turno</button>
     </div>
     <div class="table-wrap">
@@ -445,11 +439,6 @@ td.nw{white-space:nowrap}
       </table>
     </div>
     <div id="empty" class="empty" style="display:none">Todavía no hay actuaciones en este turno. Rellena el formulario y pulsa Guardar actuación.</div>
-    <div class="card" style="margin-top:14px">
-      <h3 style="margin:0 0 4px">Documentos PDF guardados</h3>
-      <p style="margin:0;color:var(--mut);font-size:12px">Se archivan automáticamente al generar el PDF, ordenados por fecha y hora de creación en este dispositivo/navegador.</p>
-      <div id="pdfArchiveList" class="archive-list"><div class="archive-empty">Cargando archivo…</div></div>
-    </div>
   </section>
 </div>
 
@@ -602,13 +591,13 @@ function addInd(v=''){
 }
 const IND_DAY_KEY='ultimoIndicativosDia';
 function rememberInds(){try{localStorage.setItem(IND_DAY_KEY,JSON.stringify({fecha:$('fecha').value||today(),values:getInds()}))}catch(e){}}
-function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];if(!vals[0])vals[0]='814119';const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
+function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
 const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
 const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','SAMU','CNP','Bomberos'];
 function addColabora(v=''){const w=document.createElement('div');w.className='row';w.style.marginBottom='6px';w.innerHTML=`<select class="colabsel"><option value="">-- Seleccionar colaboración --</option>${COLAB_OPTIONS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select><button type="button" class="fit sm dan">Quitar</button>`;w.querySelector('button').onclick=()=>w.remove();$('colaboras').appendChild(w)}
 function getColabora(){return [...$('colaboras').querySelectorAll('.colabsel')].map(x=>x.value).filter(Boolean)}
 function setColabora(v){$('colaboras').innerHTML='';(Array.isArray(v)?v:(v?[v]:[])).forEach(x=>addColabora(x));}
-function loadIndsForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null')}catch(e){};setInds(saved&&saved.fecha===($('fecha').value||today())?saved.values:['814119','']);}
+function loadIndsForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null')}catch(e){};setInds(saved&&saved.fecha===($('fecha').value||today())?saved.values:['','']);}
 $('inds').addEventListener('change',rememberInds);$('inds').addEventListener('input',rememberInds);
 $('fecha').addEventListener('change',()=>loadIndsForDate());
 
@@ -832,6 +821,11 @@ function updateSelectionInfo(){
   $('selectionInfo').textContent=n
     ? n+' servicio(s) marcado(s): se incluirán solo los marcados que coincidan con los filtros'
     : 'Sin selección: se incluirán todos';
+  const delBtn=$('deleteSelected');
+  if(delBtn){
+    delBtn.style.display=n>0?'inline-block':'none';
+    delBtn.textContent=n>1?'Borrar seleccionados ('+n+')':'Borrar seleccionado';
+  }
 }
 function render(){
   fillTurnos();
@@ -1217,7 +1211,6 @@ function exportPDFraw(share){
   }
 
   const blob=doc.output('blob'),nombre=nombreBase()+'.pdf';
-  guardarPDFArchivo(blob,nombre,list.length).then(()=>renderArchivoPDF()).catch(err=>{console.error('No se pudo archivar el PDF',err);toast('PDF generado, pero no se pudo guardar en el archivo',1)});
   mostrarPDF(blob,nombre);
 }
 function exportCSV(){
@@ -1242,15 +1235,6 @@ function copyParte(){
   })].join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Parte copiado')).catch(()=>toast('No se pudo copiar',1));
 }
-// Archivo local de PDFs: conserva los documentos generados en este navegador.
-const PDF_DB='parte_operativo_pdf_archive',PDF_STORE='documentos';
-function abrirDBPDF(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('Este navegador no permite guardar el archivo local'));return;}const req=indexedDB.open(PDF_DB,1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(PDF_STORE))db.createObjectStore(PDF_STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('No se pudo abrir el archivo'));});}
-async function guardarPDFArchivo(blob,nombre,total){const db=await abrirDBPDF();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,'readwrite');const createdAt=new Date().toISOString();tx.objectStore(PDF_STORE).put({id:String(Date.now())+'_'+Math.floor(Math.random()*100000),name:nombre,createdAt,total:total||0,blob});tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error||new Error('Error guardando PDF'))};});}
-async function obtenerPDFsArchivo(){const db=await abrirDBPDF();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,'readonly'),req=tx.objectStore(PDF_STORE).getAll();req.onsuccess=()=>{db.close();resolve((req.result||[]).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)))};req.onerror=()=>{db.close();reject(req.error||new Error('No se pudo leer el archivo'))};});}
-async function eliminarPDFArchivo(id){const db=await abrirDBPDF();return new Promise((resolve,reject)=>{const tx=db.transaction(PDF_STORE,'readwrite');tx.objectStore(PDF_STORE).delete(id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};});}
-function fechaHoraArchivo(iso){const d=new Date(iso);return d.toLocaleDateString('es-ES')+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});}
-async function renderArchivoPDF(){const host=$('pdfArchiveList');try{const docs=await obtenerPDFsArchivo();if(!docs.length){host.innerHTML='<div class="archive-empty">Todavía no hay documentos PDF guardados.</div>';return;}host.innerHTML=docs.map(d=>`<div class="archive-item" data-pdf-id="${esc(d.id)}"><div class="archive-meta"><strong>${esc(d.name)}</strong><small>${fechaHoraArchivo(d.createdAt)} · ${Number(d.total)||0} servicios</small></div><div class="archive-actions"><button type="button" class="sm pri" data-pdf-action="open">Abrir</button><button type="button" class="sm" data-pdf-action="download">Descargar</button><button type="button" class="sm dan" data-pdf-action="delete">Borrar</button></div></div>`).join('');}catch(e){host.innerHTML='<div class="archive-empty">No se pudo cargar el archivo PDF en este navegador.</div>';}}
-$('pdfArchiveList').addEventListener('click',async e=>{const btn=e.target.closest('button[data-pdf-action]');if(!btn)return;const item=btn.closest('[data-pdf-id]');if(!item)return;const id=item.dataset.pdfId;try{const docs=await obtenerPDFsArchivo(),doc=docs.find(x=>x.id===id);if(!doc)return;if(btn.dataset.pdfAction==='delete'){await eliminarPDFArchivo(id);await renderArchivoPDF();toast('Documento eliminado del archivo');return;}const url=URL.createObjectURL(doc.blob);if(btn.dataset.pdfAction==='open'){window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}else{const a=document.createElement('a');a.href=url;a.download=doc.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}}catch(err){console.error(err);toast('No se pudo realizar la acción sobre el PDF',1);}});
 
 // Preferencia de apariencia clara/oscura, guardada en este navegador.
 function aplicarTema(theme){document.body.classList.toggle('light',theme==='light');$('themeToggle').textContent=theme==='light'?'🌙 Oscuro':'☀️ Claro';$('themeToggle').setAttribute('aria-label',theme==='light'?'Cambiar a modo oscuro':'Cambiar a modo claro');const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='light'?'#f3f6fb':'#0d1119';}
@@ -1261,7 +1245,18 @@ $('pdf').onclick=()=>exportPDF();
 $('fichaPreviewClose').onclick=()=>$('fichaPreviewModal').classList.remove('on');
 $('fichaPreviewPdf').onclick=()=>{$('fichaPreviewModal').classList.remove('on');exportPDF()};
 
-$('clearAll').onclick=()=>{if(!recs.length){toast('No hay actuaciones que borrar',1);return}ask('¿Vaciar turno?','Se eliminarán las '+recs.length+' actuaciones de "'+sala+'".',async()=>{recs=[];await persist();render();toast('Turno vaciado')})};
+$('deleteSelected').onclick=()=>{
+  const ids=new Set(filtered().filter(r=>selectedServiceIds.has(r.id)).map(r=>r.id));
+  const targetIds=ids.size?ids:new Set(selectedServiceIds);
+  if(!targetIds.size){toast('No hay servicios seleccionados',1);return}
+  ask('¿Borrar servicios seleccionados?','Se eliminarán '+targetIds.size+' actuación(es) seleccionada(s).',async()=>{
+    recs=recs.filter(x=>!targetIds.has(x.id));
+    targetIds.forEach(id=>selectedServiceIds.delete(id));
+    if(editId&&targetIds.has(editId))resetForm(true);
+    await persist();render();toast(targetIds.size+' actuación(es) eliminada(s)');
+  });
+};
+$('clearAll').onclick=()=>{if(!recs.length){toast('No hay actuaciones que borrar',1);return}ask('¿Vaciar turno?','Se eliminarán las '+recs.length+' actuaciones de "'+sala+'".',async()=>{recs=[];selectedServiceIds.clear();await persist();render();toast('Turno vaciado')})};
 $('mNo').onclick=closeAsk;
 $('pdfClose').onclick=()=>$('pdfModal').classList.remove('on');
 $('pdfShareBtn').onclick=()=>{
@@ -1427,7 +1422,6 @@ $('hi').value=nowHM();
 setInds([]);
 fillCalles();
 render();
-renderArchivoPDF();
 (async()=>{
   try{
     const {data,error}=await sb.auth.getSession();
