@@ -133,6 +133,12 @@ td.nw{white-space:nowrap}
   color:#cbd5e1;
 }
 
+/* Vehículos */
+.vehiculos-box{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.vehiculo-card{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px}
+.vehiculo-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;color:#93c5fd;font-size:12px;font-weight:700}
+.vehiculos-actions{margin-top:7px}
+
 /* Vista previa visual exacta de NOTA DE SERVICIO PLV en A5 */
 .preview-box{
   max-width:580px;
@@ -208,6 +214,7 @@ td.nw{white-space:nowrap}
   margin-top:8px;
   flex-wrap:wrap;
 }
+.ns-colabora{font-size:10px;margin:2px 0 0 4px;text-align:left;display:flex;align-items:flex-end;gap:4px}.ns-colabora-val{min-width:180px!important;text-align:left!important;flex:1 1 auto}
 .ns-gray-bar{
   height:13px;
   background:#808080;
@@ -322,6 +329,9 @@ td.nw{white-space:nowrap}
       <label>Indicativos (mínimo 2)</label>
       <div id="inds"></div>
       <button type="button" class="sm" id="addInd" style="margin-top:6px">+ Añadir indicativo</button>
+      <label>Colabora (opcional, puedes añadir varios)</label>
+      <div id="colaboras"></div>
+      <button type="button" class="sm" id="addColabora" style="margin-top:6px">+ Añadir colaboración</button>
 
       <label for="calle">Calle de Valencia</label>
       <div class="row">
@@ -380,6 +390,12 @@ td.nw{white-space:nowrap}
         </div>
       </div>
 
+      <div class="vehiculos-box">
+        <label>Vehículos relacionados</label>
+        <div id="vehiculosContainer"></div>
+        <div class="vehiculos-actions"><button type="button" class="sm" id="addVehiculo">+ Añadir vehículo</button></div>
+      </div>
+
       <div class="row" style="margin-top:14px">
         <button type="button" id="limpiar" class="fit">Limpiar</button>
         <button type="submit" class="pri" id="save">Guardar actuación</button>
@@ -410,7 +426,7 @@ td.nw{white-space:nowrap}
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th class="select-col"><input type="checkbox" id="selectVisibleServices" aria-label="Seleccionar todos los servicios visibles"></th><th>Fecha</th><th>Unidad</th><th>Indicativos</th><th>Hora</th><th>Lugar</th><th>SIRE</th><th>Actuación</th><th class="act"></th></tr></thead>
+        <thead><tr><th class="select-col"><input type="checkbox" id="selectVisibleServices" aria-label="Seleccionar todos los servicios visibles"></th><th>Fecha</th><th>Unidad</th><th>Indicativos</th><th>Hora</th><th>Lugar</th><th>SIRE</th><th>Actuación</th><th>Vehículos</th><th class="act"></th></tr></thead>
         <tbody id="tb"></tbody>
       </table>
     </div>
@@ -541,6 +557,7 @@ $('signUp').onclick=async()=>{
 $('signOut').onclick=async()=>{await sb.auth.signOut();showLoggedOut();};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fES=iso=>iso?iso.split('-').reverse().join('/'):'';
+const fEScorta=iso=>iso?(()=>{const p=String(iso).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0].slice(-2):String(iso)})():'';
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function toast(m,err){const t=$('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2500)}
 function nowHM(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
@@ -560,8 +577,17 @@ function addInd(v=''){
   if($('inds').children.length>=2){const b=document.createElement('button');b.type='button';b.className='fit sm dan';b.textContent='Quitar';b.onclick=()=>w.remove();w.firstChild.appendChild(b)}
   $('inds').appendChild(w);
 }
-function setInds(list){$('inds').innerHTML='';const n=Math.max(2,list.length);for(let k=0;k<n;k++)addInd(list[k]||'')}
+const IND_DAY_KEY='ultimoIndicativosDia';
+function rememberInds(){try{localStorage.setItem(IND_DAY_KEY,JSON.stringify({fecha:$('fecha').value||today(),values:getInds()}))}catch(e){}}
+function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];if(!vals[0])vals[0]='814119';const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
 const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
+const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','SAMU','CNP','Bomberos'];
+function addColabora(v=''){const w=document.createElement('div');w.className='row';w.style.marginBottom='6px';w.innerHTML=`<select class="colabsel"><option value="">-- Seleccionar colaboración --</option>${COLAB_OPTIONS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select><button type="button" class="fit sm dan">Quitar</button>`;w.querySelector('button').onclick=()=>w.remove();$('colaboras').appendChild(w)}
+function getColabora(){return [...$('colaboras').querySelectorAll('.colabsel')].map(x=>x.value).filter(Boolean)}
+function setColabora(v){$('colaboras').innerHTML='';(Array.isArray(v)?v:(v?[v]:[])).forEach(x=>addColabora(x));}
+function loadIndsForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null')}catch(e){};setInds(saved&&saved.fecha===($('fecha').value||today())?saved.values:['814119','']);}
+$('inds').addEventListener('change',rememberInds);$('inds').addEventListener('input',rememberInds);
+$('fecha').addEventListener('change',()=>loadIndsForDate());
 
 /* Personas filiadas */
 const ROLES_FILIADO=["Reclamante","Propietario","Arrendatario","Implicado","Perjudicado","Conductor","Responsable","Trabajador","Testigo","Familiar","Víctima","Agresor","Pareja"];
@@ -612,6 +638,73 @@ const getFiliados=()=>[...$('filiadosContainer').children].map(card=>({
   tel:card.querySelector('.f-tel').value.trim()
 })).filter(p=>p.rol||p.nombre||p.doc||p.dir||p.fnac||p.tel);
 
+const MARCAS_VEHICULOS=[
+  'Abarth','Aiways','Alfa Romeo','Alpine','Aston Martin','Audi','BAIC','Bentley','BMW','BYD','Cadillac','Changan','Chery','Chevrolet','Chrysler','Citroën','Cupra','Dacia','Daewoo','Daihatsu','Dodge','DS Automobiles','Ebro','EVO','Ferrari','Fiat','Ford','Genesis','Honda','Hongqi','Hyundai','Infiniti','Isuzu','Iveco','Jaguar','Jeep','KGM (SsangYong)','Kia','Lamborghini','Lancia','Land Rover','Leapmotor','Lexus','Ligier','Lincoln','Lotus','Lucid','Mahindra','Maserati','Maxus','Mazda','McLaren','Mercedes-Benz','MG','Mini','Mitsubishi','Morgan','Nissan','Opel','ORA','Pagani','Peugeot','Polestar','Porsche','RAM','Renault','Rolls-Royce','SEAT','Seres','Skoda','Smart','Subaru','Suzuki','Tesla','Toyota','Volkswagen','Volvo','XPeng','Zeekr','Otra marca'
+];
+// Modelos habituales por marca. La opción «Otro modelo» permite introducir
+// manualmente modelos nuevos o marcas/modelos poco frecuentes.
+const MODELOS_VEHICULOS={
+  'Abarth':['500','595','695','600e'], 'Alfa Romeo':['Giulia','Stelvio','Tonale','Junior','Giulietta','MiTo'],
+  'Alpine':['A110','A290'], 'Aston Martin':['DB11','DB12','DBX','Vantage','Vanquish'],
+  'Audi':['A1','A3','A4','A5','A6','A7','A8','Q2','Q3','Q4 e-tron','Q5','Q7','Q8','e-tron GT','TT'],
+  'BMW':['Serie 1','Serie 2','Serie 3','Serie 4','Serie 5','Serie 6','Serie 7','X1','X2','X3','X4','X5','X6','X7','iX','iX1','iX2','i4','i5','i7','Z4'],
+  'BYD':['Dolphin','Atto 3','Seal','Seal U','Han','Tang','Dolphin Surf'], 'Citroën':['C1','C3','C3 Aircross','C4','C4 X','C5 Aircross','Berlingo','Jumpy','SpaceTourer'],
+  'Cupra':['Born','Formentor','Leon','Ateca','Terramar','Tavascan'], 'Dacia':['Spring','Sandero','Sandero Stepway','Logan','Duster','Jogger','Lodgy','Dokker'],
+  'DS Automobiles':['DS 3','DS 4','DS 7','DS 9'], 'Fiat':['500','500e','500X','Panda','Tipo','Punto','Doblo','Ducato','600'],
+  'Ford':['Fiesta','Focus','Mondeo','Puma','Kuga','EcoSport','Explorer','Mustang','Mustang Mach-E','Tourneo','Transit','Ranger'],
+  'Honda':['Civic','Jazz','HR-V','ZR-V','CR-V','e:Ny1','Accord'], 'Hyundai':['i10','i20','i30','Bayon','Kona','Tucson','Santa Fe','IONIQ 5','IONIQ 6'],
+  'Jaguar':['E-Pace','F-Pace','I-Pace','XE','XF','F-Type'], 'Jeep':['Avenger','Renegade','Compass','Cherokee','Grand Cherokee','Wrangler','Gladiator'],
+  'Kia':['Picanto','Rio','Ceed','XCeed','Stonic','Niro','Sportage','Sorento','EV3','EV6','EV9'],
+  'Land Rover':['Defender','Discovery','Discovery Sport','Range Rover','Range Rover Sport','Range Rover Evoque','Range Rover Velar'],
+  'Lexus':['LBX','UX','NX','RX','RZ','ES','LS','LC','IS'], 'Mazda':['Mazda2','Mazda3','Mazda6','CX-3','CX-30','CX-5','CX-60','MX-5'],
+  'Mercedes-Benz':['Clase A','Clase B','Clase C','Clase E','Clase S','CLA','CLS','GLA','GLB','GLC','GLE','GLS','Clase G','EQA','EQB','EQE','EQS','Vito','Sprinter'],
+  'MG':['MG3','MG4','MG5','ZS','HS','Marvel R','Cyberster'], 'Mini':['3 puertas','5 puertas','Clubman','Countryman','Cabrio','Aceman','Cooper'],
+  'Mitsubishi':['Space Star','ASX','Eclipse Cross','Outlander','L200'], 'Nissan':['Micra','Juke','Qashqai','X-Trail','Ariya','Leaf','Navara','Townstar'],
+  'Opel':['Corsa','Astra','Mokka','Crossland','Grandland','Frontera','Combo','Zafira','Vivaro'], 'Peugeot':['108','208','2008','308','3008','408','5008','508','Rifter','Partner','Expert','Traveller'],
+  'Porsche':['718 Cayman','718 Boxster','911','Taycan','Panamera','Macan','Cayenne'], 'Renault':['Twingo','Clio','Captur','Megane','Megane E-Tech','Scenic','Austral','Espace','Rafale','Kangoo','Trafic','Master'],
+  'SEAT':['Mii','Ibiza','Arona','Leon','Ateca','Tarraco'], 'Skoda':['Citigo','Fabia','Scala','Octavia','Superb','Kamiq','Karoq','Kodiaq','Enyaq'],
+  'Smart':['fortwo','forfour','#1','#3'], 'Subaru':['Impreza','XV','Crosstrek','Forester','Outback','Solterra','BRZ'],
+  'Suzuki':['Swift','Ignis','Vitara','S-Cross','Across','Jimny'], 'Tesla':['Model 3','Model S','Model X','Model Y','Cybertruck'],
+  'Toyota':['Aygo X','Yaris','Yaris Cross','Corolla','C-HR','Prius','Camry','RAV4','Land Cruiser','bZ4X','Proace','Hilux'],
+  'Volkswagen':['up!','Polo','Golf','T-Cross','T-Roc','Taigo','Tiguan','Tayron','Touareg','ID.3','ID.4','ID.5','ID.7','Passat','Touran','Caddy','Transporter'],
+  'Volvo':['EX30','EX40','EC40','XC40','XC60','XC90','S60','S90','V60','V90'],
+  'Chevrolet':['Aveo','Cruze','Captiva','Orlando','Spark','Trax'], 'Dodge':['Avenger','Caliber','Journey','Durango','Challenger','Charger'],
+  'Lancia':['Ypsilon','Delta','Thema'], 'Lamborghini':['Huracán','Urus','Revuelto','Aventador'], 'Maserati':['Ghibli','Quattroporte','Levante','Grecale','MC20'],
+  'Ferrari':['Roma','Portofino','296 GTB','SF90','Purosangue','812'], 'Iveco':['Daily','Eurocargo','S-Way'], 'Isuzu':['D-Max','MU-X'],
+  'KGM (SsangYong)':['Tivoli','Korando','Torres','Rexton','Musso'], 'Maxus':['Euniq 5','Euniq 6','T90','Deliver 9','eDeliver 3'],
+  'Nissan':['Micra','Juke','Qashqai','X-Trail','Ariya','Leaf','Navara','Townstar'], 'Polestar':['2','3','4'], 'XPeng':['G6','G9','P7'],
+  'Ebro':['S700','S800'], 'Leapmotor':['T03','C10'], 'ORA':['03']
+};
+function renumberVehiculos(){[...$('vehiculosContainer').children].forEach((c,i)=>{const t=c.querySelector('.vehiculo-tag');if(t)t.textContent='Vehículo #'+(i+1)})}
+function cargarModelosVehiculo(card, modeloInicial=''){
+  const sel=card.querySelector('.v-modelo'), manual=card.querySelector('.v-modelo-man');
+  const marca=card.querySelector('.v-marca').value;
+  const modelos=MODELOS_VEHICULOS[marca]||[];
+  sel.innerHTML='<option value="">-- Seleccionar modelo --</option>'+modelos.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join('')+'<option value="__OTRO__">Otro modelo (escribir)</option>';
+  if(modeloInicial && modelos.includes(modeloInicial)){sel.value=modeloInicial;manual.style.display='none';manual.value=''}
+  else if(modeloInicial){sel.value='__OTRO__';manual.value=modeloInicial;manual.style.display='block'}
+  else {sel.value='';manual.value='';manual.style.display='none'}
+}
+function renumberVehiculos(){[...$('vehiculosContainer').children].forEach((c,i)=>{const t=c.querySelector('.vehiculo-tag');if(t)t.textContent='Vehículo #'+(i+1)})}
+function addVehiculo(data={}){
+  const card=document.createElement('div');card.className='vehiculo-card';
+  card.innerHTML=`<div class="vehiculo-head"><span class="vehiculo-tag">Vehículo</span><button type="button" class="sm dan btn-del-veh">Quitar</button></div>
+    <label>Marca</label><select class="v-marca"><option value="">-- Seleccionar marca --</option>${MARCAS_VEHICULOS.map(m=>`<option value="${esc(m)}" ${data.marca===m?'selected':''}>${esc(m)}</option>`).join('')}</select>
+    <label>Modelo</label><select class="v-modelo"><option value="">-- Selecciona primero la marca --</option></select>
+    <input class="v-modelo-man" placeholder="Escribe el modelo" value="" style="display:none;margin-top:6px">
+    <label>Matrícula</label><input class="v-matricula" placeholder="Ej. 1234 ABC" maxlength="12" value="${esc(data.matricula||'')}" style="text-transform:uppercase">`;
+  const marcaSel=card.querySelector('.v-marca'), modeloSel=card.querySelector('.v-modelo'), manual=card.querySelector('.v-modelo-man');
+  marcaSel.onchange=()=>cargarModelosVehiculo(card);
+  modeloSel.onchange=()=>{const otro=modeloSel.value==='__OTRO__';manual.style.display=otro?'block':'none';if(otro)manual.focus();else manual.value=''};
+  cargarModelosVehiculo(card,data.modelo||'');
+  card.querySelector('.btn-del-veh').onclick=()=>{card.remove();renumberVehiculos()};
+  $('vehiculosContainer').appendChild(card);renumberVehiculos();
+}
+function setVehiculos(list){$('vehiculosContainer').innerHTML='';if(Array.isArray(list))list.forEach(v=>addVehiculo(v))}
+const getVehiculos=()=>[...$('vehiculosContainer').children].map(c=>({marca:c.querySelector('.v-marca').value.trim(),modelo:c.querySelector('.v-modelo').value==='__OTRO__'?c.querySelector('.v-modelo-man').value.trim():c.querySelector('.v-modelo').value.trim(),matricula:c.querySelector('.v-matricula').value.trim().toUpperCase()})).filter(v=>v.marca||v.modelo||v.matricula);
+const formatVehiculoTexto=v=>[v.marca,v.modelo,v.matricula?'Matrícula: '+v.matricula:''].filter(Boolean).join(' · ');
+$('addVehiculo').onclick=()=>addVehiculo({});
+
 function tipoDoc(v){
   const d=String(v||'').toUpperCase().replace(/[\s.\-]/g,'');
   if(!d)return '';
@@ -647,9 +740,9 @@ $('demoFiliado').onclick=()=>{
 function resetForm(keepDate){
   editId=null;$('edit').style.display='none';$('save').textContent='Guardar actuación';
   if(!keepDate)$('fecha').value=today();
-  setUnidad('7-40');setInds([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
+  setUnidad('7-40');loadIndsForDate();setColabora([]);$('calle').value='';$('calleSel').value='';$('portal').value='';
   $('hi').value=nowHM();$('hf').value='';$('sire').value='';$('actSel').value='';$('act').value='';
-  setFiliados([]);
+  setFiliados([]);setVehiculos([]);
 }
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -657,7 +750,7 @@ $('f').addEventListener('submit',async e=>{
   const inds=getInds();
   const calle=$('calle').value.trim(),portal=$('portal').value.trim();
   const r={id:editId||('r'+Date.now()),fechaISO:$('fecha').value,unidad:getUnidad(),indicativos:inds,calle,portal,
-    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||'--:--',sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),filiados:getFiliados(),ts:Date.now()};
+    lugar:portal?calle+', '+portal:calle,hi:$('hi').value,hf:$('hf').value||nowHM(),colabora:getColabora(),sire:$('sire').value.trim()||'-',actuacion:$('act').value.trim(),filiados:getFiliados(),vehiculos:getVehiculos(),ts:Date.now()};
   if(editId){recs=recs.map(x=>x.id===editId?r:x);toast('Actuación actualizada')}else{recs.push(r);toast('Actuación guardada')}
   await persist();resetForm(true);render();
 });
@@ -666,14 +759,15 @@ $('cancelEdit').onclick=()=>resetForm(true);
 $('hoy').onclick=()=>$('fecha').value=today();
 document.querySelectorAll('[data-now]').forEach(b=>b.onclick=()=>$(b.dataset.now).value=nowHM());
 $('addInd').onclick=()=>addInd('');
+$('addColabora').onclick=()=>addColabora('');
 $('actSel').onchange=e=>{if(e.target.value)$('act').value=e.target.value};
 
 function edit(id){
   const r=recs.find(x=>x.id===id);if(!r)return;
-  editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);
+  editId=id;$('fecha').value=r.fechaISO;setUnidad(r.unidad);setInds(r.indicativos);setColabora(r.colabora||[]);
   $('calle').value=r.calle;$('portal').value=r.portal||'';$('hi').value=r.hi;$('hf').value=r.hf==='--:--'?'':r.hf;
   $('sire').value=r.sire==='-'?'':r.sire;$('act').value=r.actuacion;$('actSel').value='';
-  setFiliados(r.filiados||[]);
+  setFiliados(r.filiados||[]);setVehiculos(r.vehiculos||[]);
   $('edit').style.display='flex';$('save').textContent='Actualizar actuación';window.scrollTo({top:0,behavior:'smooth'});
 }
 let askCb=null;
@@ -700,7 +794,7 @@ function filtered(){
   const q=norm($('q').value),u=$('fu').value,t=turnoElegido;
   return sorted().filter(r=>{
     const filStr=(r.filiados||[]).map((p,i)=>formatFiliadoTexto(p,i)).join(' ');
-    return (!t||turnoDe(r)===t)&&(!u||r.unidad===u)&&(!q||norm([r.unidad,(r.indicativos||[]).join(' '),r.lugar,r.sire,r.actuacion,filStr].join(' ')).includes(q));
+    return (!t||turnoDe(r)===t)&&(!u||r.unidad===u)&&(!q||norm([r.unidad,(r.indicativos||[]).join(' '),r.lugar,r.sire,r.actuacion,filStr,(r.vehiculos||[]).map(formatVehiculoTexto).join(' ')].join(' ')).includes(q));
   });
 }
 // Si no se marca ningún servicio, las acciones incluyen todos los que estén filtrados.
@@ -722,8 +816,9 @@ function render(){
   $('tb').innerHTML=list.map(r=>{
     const fils=r.filiados||[];
     const filHtml=fils.length?`<div class="fil-in-act">${fils.map((p,i)=>`<div>${esc(formatFiliadoTexto(p,i))}</div>`).join('')}</div>`:'';
+    const vehHtml=(r.vehiculos||[]).map(v=>`<div>${esc(formatVehiculoTexto(v))}</div>`).join('');
     const notSelected=selectedServiceIds.size&&!selectedServiceIds.has(r.id)?' not-selected':'';
-    return `<tr class="${notSelected.trim()}"><td class="select-col"><input type="checkbox" class="service-select" data-service-id="${esc(r.id)}" aria-label="Seleccionar servicio" ${selectedServiceIds.has(r.id)?'checked':''}></td><td class="nw">${fES(r.fechaISO)}</td><td><b>${esc(r.unidad)}</b></td><td>${esc((r.indicativos||[]).join(' / '))}</td><td class="nw">${esc(r.hi||'')} - ${esc(r.hf||'')}</td><td>${esc(r.lugar||'')}</td><td>${esc(r.sire||'')}</td><td><div>${esc(r.actuacion||'')}</div>${filHtml}</td><td class="act nw"><button class="sm" onclick="edit('${esc(r.id)}')">Editar</button> <button class="sm dan" onclick="del('${esc(r.id)}')">Borrar</button></td></tr>`;
+    return `<tr class="${notSelected.trim()}"><td class="select-col"><input type="checkbox" class="service-select" data-service-id="${esc(r.id)}" aria-label="Seleccionar servicio" ${selectedServiceIds.has(r.id)?'checked':''}></td><td class="nw">${fES(r.fechaISO)}</td><td><b>${esc(r.unidad)}</b></td><td>${esc((r.indicativos||[]).join(' / '))}</td><td class="nw">${esc(r.hi||'')} - ${esc(r.hf||'')}</td><td>${esc(r.lugar||'')}</td><td>${esc(r.sire||'')}</td><td><div>${esc(r.actuacion||'')}</div>${filHtml}</td><td>${vehHtml}</td><td class="act nw"><button class="sm" onclick="edit('${esc(r.id)}')">Editar</button> <button class="sm dan" onclick="del('${esc(r.id)}')">Borrar</button></td></tr>`;
   }).join('');
   const visibleIds=list.map(r=>r.id);
   $('selectVisibleServices').checked=visibleIds.length>0&&visibleIds.every(id=>selectedServiceIds.has(id));
@@ -804,10 +899,9 @@ function buildNotaBodyLines(r, maxChars){
   const lines=splitIntoRuledLines(r.actuacion||'', maxChars);
   const fils=r.filiados||[];
   if(fils.length){
-    fils.forEach((p,idx)=>{
-      lines.push(...splitIntoRuledLines(formatFiliadoTexto(p,idx), maxChars));
-    });
+    fils.forEach((p,idx)=>{lines.push(...splitIntoRuledLines(formatFiliadoTexto(p,idx), maxChars));});
   }
+  (r.vehiculos||[]).forEach(v=>lines.push(...splitIntoRuledLines('Vehículo: '+formatVehiculoTexto(v),maxChars)));
   return lines;
 }
 
@@ -828,18 +922,19 @@ function openFichaPreview(){
             <div class="ns-title">NOTA DE SERVICIO</div>
             <div class="ns-unidad-row">
               <span>SIRE:</span>
-              <span class="ns-line-val" style="min-width:95px">${esc(sireStr)}</span>
+              <span class="ns-line-val" style="min-width:30px;max-width:30px">${esc(sireStr)}</span>
             </div>
           </div>
           <img class="ns-right-logo" src="${LOGO_VLC_RIGHT}" alt="València">
         </div>
 
         <div class="ns-row-meta">
-          <div class="ns-line-field"><span>Indicativo:</span><span class="ns-line-val" style="min-width:58px">${esc(r.unidad)}</span></div>
+          <div class="ns-line-field"><span>Indicativo:</span><span class="ns-line-val" style="min-width:22px">${esc(r.unidad)}</span></div>
           <div class="ns-line-field"><span>Turno:</span><span class="ns-line-val" style="min-width:44px">NOCHE</span></div>
-          <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:92px">${esc(polStr)}</span></div>
-          <div class="ns-line-field"><span>Dia:</span><span class="ns-line-val" style="min-width:68px">${esc(fES(r.fechaISO))}</span></div>
+          <div class="ns-line-field"><span>Pol:</span><span class="ns-line-val" style="min-width:95px">${esc(polStr)}</span></div>
+          <div class="ns-line-field"><span>Dia:</span><span class="ns-line-val" style="min-width:46px">${esc(fEScorta(r.fechaISO))}</span></div>
         </div>
+        ${(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length?`<div class="ns-colabora"><b>Colabora:</b><span class="ns-line-val ns-colabora-val">${esc((Array.isArray(r.colabora)?r.colabora:[r.colabora]).join(' / '))}</span></div>`:''}
 
         <div class="ns-gray-bar"></div>
 
@@ -896,14 +991,14 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.setFontSize(9.5);
   const uStartX=centerX-16;
   const uLineX1=uStartX+12.5;
-  const uLineX2=right-16;
+  const uLineX2=uLineX1+19;
   doc.text('SIRE:', uStartX, y+14.2);
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.3);
   doc.line(uLineX1, y+14.7, uLineX2, y+14.7);
   if(sireVal){
     doc.setFont('helvetica','normal');
-    doc.setFontSize(9.5);
+    doc.setFontSize(8.5);
     doc.text(doc.splitTextToSize(sireVal, uLineX2-uLineX1-1)[0], (uLineX1+uLineX2)/2, y+13.8, {align:'center'});
   }
 
@@ -915,7 +1010,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
 
   // Indicativo (7-40, 7-50, etc.)
   doc.text('Indicativo:', left, row2Y);
-  const indL1=left+14.8, indL2=left+33.5;
+  const indL1=left+14.8, indL2=left+27.5;
   doc.line(indL1, row2Y+0.5, indL2, row2Y+0.5);
   if(r.unidad){
     doc.text(doc.splitTextToSize(String(r.unidad), indL2-indL1-1)[0], (indL1+indL2)/2, row2Y-0.3, {align:'center'});
@@ -931,24 +1026,39 @@ function drawServicioFicha(doc, r, x, y, w, h){
   // Pol (Indicativos policiales)
   const polX=turL2+2.5;
   doc.text('Pol:', polX, row2Y);
-  const polL1=polX+6.2, polL2=right-30.5;
+  const diaX=right-24;
+  const polL1=polX+6.2, polL2=diaX-2.5;
   doc.line(polL1, row2Y+0.5, polL2, row2Y+0.5);
   const polTxt=(r.indicativos||[]).join(' / ');
   if(polTxt){
-    doc.setFontSize(8);
-    doc.text(doc.splitTextToSize(polTxt, polL2-polL1-1)[0], (polL1+polL2)/2, row2Y-0.3, {align:'center'});
+    let fs=8;
+    doc.setFont('helvetica','normal');
+    while(fs>5.2){doc.setFontSize(fs);if(doc.getTextWidth(polTxt)<=polL2-polL1-1)break;fs-=0.25;}
+    doc.text(polTxt, (polL1+polL2)/2, row2Y-0.3, {align:'center'});
     doc.setFontSize(8.5);
   }
 
-  // Dia
-  const diaX=polL2+2.2;
+  // Colabora debajo de Pol: se ajusta el tamaño para incluir TODOS los colaboradores.
+  const colabList=Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[]);
+  if(colabList.length){
+    const colabTxt=colabList.join(' / '), colabStart=polX+12.5, colabEnd=polL2;
+    doc.setFontSize(7.5);doc.text('Colabora:',polX,row2Y+4.2);doc.setLineWidth(0.25);doc.line(colabStart-0.5,row2Y+4.5,colabEnd,row2Y+4.5);
+    let cfs=7.2;doc.setFont('helvetica','normal');
+    while(cfs>4.8){doc.setFontSize(cfs);if(doc.getTextWidth(colabTxt)<=colabEnd-colabStart-1)break;cfs-=0.2;}
+    doc.text(colabTxt,colabStart,row2Y+4.0);doc.setFontSize(8.5);
+  }
+
+  // Día en formato compacto para dejar más espacio a Pol.
   doc.text('Dia:', diaX, row2Y);
-  const diaL1=diaX+6.2, diaL2=right;
+  const diaL1=diaX+5.5, diaL2=right;
   doc.line(diaL1, row2Y+0.5, diaL2, row2Y+0.5);
-  doc.text(fES(r.fechaISO), (diaL1+diaL2)/2, row2Y-0.3, {align:'center'});
+  doc.setFontSize(7.5);
+  doc.text(fEScorta(r.fechaISO), (diaL1+diaL2)/2, row2Y-0.3, {align:'center'});
+  doc.setFontSize(8.5);
 
   // 4. Barra horizontal gris oscura con borde negro
-  const barY=y+23.8;
+  const hasColab=(Array.isArray(r.colabora)?r.colabora:(r.colabora?[r.colabora]:[])).length>0;
+  const barY=y+(hasColab?28.8:23.8);
   const barH=3.6;
   doc.setFillColor(128, 128, 128);
   doc.setDrawColor(35, 35, 35);
@@ -956,7 +1066,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   doc.rect(left, barY, innerW, barH, 'FD');
 
   // 5. Línea de lugar y horas: Calle | Hora Inicio | Hora Fin
-  const row3Y=y+33.2;
+  const row3Y=y+(hasColab?38.2:33.2);
   doc.setFont('helvetica','normal');
   doc.setFontSize(8.2);
   doc.setTextColor(0, 0, 0);
@@ -989,7 +1099,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
   }
 
   // 6. Casillas: [ ] Comunicado a POLO   |   Genera Horas Extras: SI [ ]
-  const row4Y=y+39.4;
+  const row4Y=y+(colabList.length?44.0:39.4);
   const chkSize=2.7;
   doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.3);
@@ -1004,7 +1114,7 @@ function drawServicioFicha(doc, r, x, y, w, h){
 
   // 7. 10 líneas horizontales pautadas para escribir la actuación y filiados
   const numLines=10;
-  const firstLineY=y+46.2;
+  const firstLineY=y+(colabList.length?50.8:46.2);
   const bottomLimit=y+h-2.5;
   const stepY=(bottomLimit-firstLineY)/(numLines-1);
 
@@ -1017,9 +1127,8 @@ function drawServicioFicha(doc, r, x, y, w, h){
     doc.setFontSize(sz);
     const paras=[String(r.actuacion||'')];
     const fils=r.filiados||[];
-    if(fils.length){
-      fils.forEach((p,idx)=>paras.push(formatFiliadoTexto(p,idx)));
-    }
+    if(fils.length){fils.forEach((p,idx)=>paras.push(formatFiliadoTexto(p,idx)));}
+    (r.vehiculos||[]).forEach(v=>paras.push('Vehículo: '+formatVehiculoTexto(v)));
     const lns=[];
     for(const p of paras){
       for(const sub of p.split(/\r?\n/)){
@@ -1091,10 +1200,11 @@ function exportPDFraw(share){
 }
 function exportCSV(){
   const list=selectedRecords();if(!list.length){toast('No hay actuaciones para exportar',1);return}
-  const h=['Fecha','Turno','Unidad','Indicativos','Hora inicio','Hora fin','Lugar','SIRE','Actuación','Personas filiadas'];
+  const h=['Fecha','Turno','Unidad','Indicativos','Hora inicio','Hora fin','Lugar','SIRE','Actuación','Personas filiadas','Vehículos'];
   const rows=list.map(r=>{
     const filStr=(r.filiados||[]).map((p,i)=>formatFiliadoTexto(p,i)).join(' // ');
-    return [fES(r.fechaISO),'NOCHE',r.unidad,r.indicativos.join(' / '),r.hi,r.hf,r.lugar,r.sire,r.actuacion.replace(/\r?\n/g,' '),filStr].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';');
+    const vehStr=(r.vehiculos||[]).map(formatVehiculoTexto).join(' // ');
+    return [fES(r.fechaISO),'NOCHE',r.unidad,r.indicativos.join(' / '),r.hi,r.hf,r.lugar,r.sire,r.actuacion.replace(/\r?\n/g,' '),filStr,vehStr].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';');
   });
   const blob=new Blob(['\uFEFF'+[h.join(';'),...rows].join('\n')],{type:'text/csv;charset=utf-8;'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombreBase()+'.csv';
@@ -1104,9 +1214,8 @@ function copyParte(){
   const list=selectedRecords();if(!list.length){toast('No hay actuaciones para copiar',1);return}
   const txt=['PARTE OPERATIVO VALENCIA - TURNO: NOCHE','',...list.map((r,i)=>{
     let line=`${i+1}. ${fES(r.fechaISO)} | Unidad ${r.unidad} | Indicativos ${r.indicativos.join(' / ')}\n   Hora: ${r.hi} - ${r.hf} | SIRE: ${r.sire}\n   Lugar: ${r.lugar}\n   Actuación: ${r.actuacion}`;
-    if(r.filiados&&r.filiados.length){
-      line+='\n   '+r.filiados.map((p,idx)=>formatFiliadoTexto(p,idx)).join('\n   ');
-    }
+    if(r.filiados&&r.filiados.length){line+='\n   '+r.filiados.map((p,idx)=>formatFiliadoTexto(p,idx)).join('\n   ');}
+    if(r.vehiculos&&r.vehiculos.length){line+='\n   Vehículos: '+r.vehiculos.map(formatVehiculoTexto).join(' | ');}
     return line;
   })].join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Parte copiado')).catch(()=>toast('No se pudo copiar',1));
