@@ -544,6 +544,7 @@ async function startSession(user){
     cloudReady=false;
     await load();
     cloudReady=true;
+    loadIndsForDate();
     render();
     $('authStatus').textContent='';
     toast('Datos sincronizados con Supabase');
@@ -593,12 +594,28 @@ function addInd(v=''){
   if($('inds').children.length>=2){const b=document.createElement('button');b.type='button';b.className='fit sm dan';b.textContent='Quitar';b.onclick=()=>w.remove();w.firstChild.appendChild(b)}
   $('inds').appendChild(w);
 }
-const IND_DAY_KEY='ultimoIndicativosDia_'+sala.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+// Valores predeterminados de unidad e indicativos para cada turno nocturno.
+// Se guardan por usuario, sala y fecha operativa (21:45-06:15).
+function dailyDefaultsKey(){
+  const user=currentUser?.id||'sin_usuario';
+  const room=sala.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+  return 'defaults_turno_noche_'+user+'_'+room;
+}
+function operationalDateForForm(){
+  const date=$('fecha').value||today();
+  const start=$('hi').value||nowHM();
+  // Los servicios iniciados después de medianoche pertenecen al turno iniciado el día anterior.
+  return start<'12:00'?addDays(date,-1):date;
+}
 function rememberInds(){
   try{
-    localStorage.setItem(IND_DAY_KEY,JSON.stringify({
-      fecha:$('fecha').value||today(),
-      values:getInds()
+    const values=getInds();
+    const unidad=getUnidad();
+    if(!unidad && !values.length) return;
+    localStorage.setItem(dailyDefaultsKey(),JSON.stringify({
+      fecha:operationalDateForForm(),
+      unidad:unidad||'7-50',
+      values
     }));
   }catch(e){}
 }
@@ -608,9 +625,23 @@ const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','SAMU','CNP','
 function addColabora(v=''){const w=document.createElement('div');w.className='row';w.style.marginBottom='6px';w.innerHTML=`<select class="colabsel"><option value="">-- Seleccionar colaboración --</option>${COLAB_OPTIONS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select><button type="button" class="fit sm dan">Quitar</button>`;w.querySelector('button').onclick=()=>w.remove();$('colaboras').appendChild(w)}
 function getColabora(){return [...$('colaboras').querySelectorAll('.colabsel')].map(x=>x.value).filter(Boolean)}
 function setColabora(v){$('colaboras').innerHTML='';(Array.isArray(v)?v:(v?[v]:[])).forEach(x=>addColabora(x));}
-function loadIndsForDate(){let saved=null;try{saved=JSON.parse(localStorage.getItem(IND_DAY_KEY)||'null')}catch(e){};setInds(saved&&saved.fecha===($('fecha').value||today())?saved.values:['','']);}
-$('inds').addEventListener('change',rememberInds);$('inds').addEventListener('input',rememberInds);
-$('fecha').addEventListener('change',()=>loadIndsForDate());
+function loadIndsForDate(){
+  let saved=null;
+  try{saved=JSON.parse(localStorage.getItem(dailyDefaultsKey())||'null')}catch(e){}
+  if(saved&&saved.fecha===operationalDateForForm()){
+    setUnidad(saved.unidad||'7-50');
+    setInds(saved.values||[]);
+  }else{
+    setUnidad('7-50');
+    setInds(['','']);
+  }
+}
+$('inds').addEventListener('change',rememberInds);
+$('inds').addEventListener('input',rememberInds);
+$('unidad').addEventListener('change',rememberInds);
+$('unidadMan').addEventListener('input',rememberInds);
+$('fecha').addEventListener('change',loadIndsForDate);
+$('hi').addEventListener('change',loadIndsForDate);
 
 /* Personas filiadas */
 const ROLES_FILIADO=["Reclamante","Propietario","Arrendatario","Implicado","Perjudicado","Conductor","Responsable","Trabajador","Testigo","Familiar","Víctima","Agresor","Pareja"];
