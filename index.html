@@ -373,31 +373,32 @@ td.nw{white-space:nowrap}
       <label for="actSel">Actuación</label>
       <select id="actSel">
         <option value="">-- Seleccionar actuación --</option>
+		   <!-- VIGILANCIAS -->
         <option>Vigilancia discrepcional actos incívicos - sin novedad</option>
 		<option>Vigilancia discrepcional politoxicomanos - sin novedad</option>
 	    <option>Vigilancia discrepcional centro de aves - sin novedad</option>
 		<option>Vigilancia ocio nocturno - sin novedad</option>
 		<option>Vigilancia discrepcional edificio publico - sin novedad</option>
 		<option>Vigilancia vehículos mal estacionados - sin novedad</option>
-		  
+		  <!-- MOLESTIAS -->
 		<option>Moletias por ruido - Personada la patrulla se le indica de las molestias causadas cesando estos</option>
 	    <option>Molestias por ruido - Personada la patrulla se le indica de la problematica, se realiza acta denuncia por contaminacion acustica</option>
 		<option>Molestias por ruido - Personada la patrulla no se observa a nadie en el lugar, tampoco se escucha nada</option>
 		<option>Salto de alarma edificio público, personada la patrulla no se observa nada anomalo</option>
-		  
+		  <!-- PERSONAS -->
 		<option>Persona de edad abanzada  en el suelo de su vivienda y no se puede levantar, solicita ayuda de policia para ser levantada , personada la patrulla se ayuda a la implicada dejandola en la cama </option>
 	    <option>Persona de edad abanzada  en el suelo de su vivienda y no se puede levantar, solicita ayuda de policia para ser levantada , personada la patrulla se solicita asistencia medica por dolor de la implicada </option>
 		<option>Persona en el suelo posiblemente en estado de embriaguez, personada la patrulla no se observa a nadie en el lugar</option>
 		<option>Persona en el suelo posiblemente en estado de embriaguez no responde, personada la patrulla indica el mismo que se encuentra bien y no desea asistencia medica</option>
 		<option>Persona en el suelo posiblemente en estado de embriaguez no responde, personada la patrulla indica el mismo que desea asistencia medica, se persona asistencia medica con indicativo:</option>
-		
+		<!-- VEHICULOS -->
 		<option>Vehiculo estacionado en zona Vado, personada la patrulla no se encuentra el vehiculo en el lugar</option>
 		<option>Vehiculo estacionado en zona reservada para minusvalidos, personada la patrulla no se encuentra el vehiculo en el lugar</option>
 		<option>Vehiculo obstaculando la circulación, personada la patrulla no se encuentra el vehiculo en el lugar</option>
 		<option>Vehiculo obstaculizando la circulación, personada la patrulla se denuncia el vehiculo</option>
 		<option>Vehiculo obstaculizando la circulación, personada la patrulla se denuncia el vehiculo y es retirado con grua Nº:</option>
 		<option>Protocolo vehiculos estacionados por acto festivo número protocolo:</option>
-		
+		<!-- OTROS -->
 		<option>Botellon en vía pública, personada la patrulla no se observa a nadie en el lugar</option>
         <option>Identificación persona sospechosa, sin nada pendiente</option>
         <option>Personada la patrulla en el lugar, se encuentra CNP haciendose cargo del servicio, Indicativo:</option>
@@ -629,7 +630,7 @@ function rememberInds(){
 }
 function setInds(list){$('inds').innerHTML='';const vals=Array.isArray(list)?list.slice():[];const n=Math.max(2,vals.length);for(let k=0;k<n;k++)addInd(vals[k]||'')}
 const getInds=()=>[...$('inds').children].map(w=>{const v=w.querySelector('select').value;return v==='__M'?w.querySelector('.indman').value.trim():v}).filter(Boolean);
-const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','SAMU','CNP','Bomberos'];
+const COLAB_OPTIONS=['7-40','7-50','7-51','7-52','Malva 50','SVB','TNA','SAMU','CNP','Bomberos'];
 function addColabora(v=''){const w=document.createElement('div');w.className='row';w.style.marginBottom='6px';w.innerHTML=`<select class="colabsel"><option value="">-- Seleccionar colaboración --</option>${COLAB_OPTIONS.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select><button type="button" class="fit sm dan">Quitar</button>`;w.querySelector('button').onclick=()=>w.remove();$('colaboras').appendChild(w)}
 function getColabora(){return [...$('colaboras').querySelectorAll('.colabsel')].map(x=>x.value).filter(Boolean)}
 function setColabora(v){$('colaboras').innerHTML='';(Array.isArray(v)?v:(v?[v]:[])).forEach(x=>addColabora(x));}
