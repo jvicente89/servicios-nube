@@ -1533,6 +1533,25 @@ render();
     showLoggedOut();
   }
 })();
+
+/* Mantener pantalla encendida automáticamente (Screen Wake Lock API) */
+let wakeLock = null;
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (err) {
+    console.warn('Wake Lock no disponible:', err);
+  }
+}
+requestWakeLock();
+['click', 'touchstart', 'focusin', 'keydown'].forEach(ev => {
+  document.addEventListener(ev, requestWakeLock, { passive: true });
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') requestWakeLock();
+});
 </script>
 </body>
 </html>
