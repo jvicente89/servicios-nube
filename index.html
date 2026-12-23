@@ -1555,6 +1555,61 @@ render();
     showLoggedOut();
   }
 })();
+
+/* Mantener la pantalla encendida mientras se redacta una actuación.
+   Screen Wake Lock funciona en navegadores compatibles y en HTTPS. */
+let actWakeLock = null;
+let actKeepAwake = false;
+
+async function solicitarBloqueoPantallaActuacion() {
+  if (!actKeepAwake || document.visibilityState !== 'visible') return;
+  if (!('wakeLock' in navigator)) return;
+  try {
+    if (actWakeLock) return;
+    actWakeLock = await navigator.wakeLock.request('screen');
+    actWakeLock.addEventListener('release', () => {
+      actWakeLock = null;
+      // Algunos móviles liberan el bloqueo al cambiar de aplicación;
+      // si la página vuelve a estar visible, se solicita de nuevo.
+      if (actKeepAwake && document.visibilityState === 'visible') {
+        setTimeout(solicitarBloqueoPantallaActuacion, 250);
+      }
+    }, { once: true });
+  } catch (err) {
+    // Si el navegador no lo permite, la página sigue funcionando normalmente.
+    actWakeLock = null;
+    console.debug('No se pudo mantener la pantalla encendida:', err);
+  }
+}
+
+async function liberarBloqueoPantallaActuacion() {
+  const lock = actWakeLock;
+  actWakeLock = null;
+  if (lock) {
+    try { await lock.release(); } catch (err) {}
+  }
+}
+
+const campoActuacion = document.getElementById('act');
+if (campoActuacion) {
+  campoActuacion.addEventListener('focus', () => {
+    actKeepAwake = true;
+    solicitarBloqueoPantallaActuacion();
+  });
+  campoActuacion.addEventListener('blur', () => {
+    actKeepAwake = false;
+    liberarBloqueoPantallaActuacion();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && actKeepAwake) {
+      solicitarBloqueoPantallaActuacion();
+    } else if (document.visibilityState !== 'visible') {
+      liberarBloqueoPantallaActuacion();
+    }
+  });
+  window.addEventListener('pagehide', liberarBloqueoPantallaActuacion);
+}
+
 </script>
 </body>
 </html>
