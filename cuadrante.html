@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuadrante Mensual — Cadencia A</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #162033;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --thead-bg: #0b1324;
+      --sticky-bg: #132038;
+      --sticky-hover: #1d355e;
+      --sticky-sel-bg: #0c4a6e;
+      --sticky-sel-txt: #7dd3fc;
+      --cycle-t: #86efac;
+      --cycle-d-bg: #111827;
+      --cycle-d-txt: #9ca3af;
+      --ok: #166534;
+      --ok-txt: #dcfce7;
+      --pico: #9a3412;
+      --pico-txt: #ffedd5;
+      --reten: #3730a3;
+      --reten-txt: #e0e7ff;
+      --cambio: #0e7490;
+      --cambio-txt: #cffafe;
+      --baja: #991b1b;
+      --baja-txt: #fee2e2;
+      --aus: #854d0e;
+      --aus-txt: #fef9c3;
+      --desc: #1f2937;
+      --desc-txt: #9ca3af;
+      --chip-next-border: #fb923c;
+      --chip-next-txt: #fed7aa;
+      --chip-wait-txt: #fde047;
+      --row-hover: rgba(56, 189, 248, 0.08);
+    }
+
+    body.light-theme {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --thead-bg: #e2e8f0;
+      --sticky-bg: #f1f5f9;
+      --sticky-hover: #e0f2fe;
+      --sticky-sel-bg: #bae6fd;
+      --sticky-sel-txt: #0369a1;
+      --cycle-t: #15803d;
+      --cycle-d-bg: #e2e8f0;
+      --cycle-d-txt: #475569;
+      --ok: #dcfce7;
+      --ok-txt: #14532d;
+      --pico: #ffedd5;
+      --pico-txt: #7c2d12;
+      --reten: #e0e7ff;
+      --reten-txt: #312e81;
+      --cambio: #cffafe;
+      --cambio-txt: #164e63;
+      --baja: #fee2e2;
+      --baja-txt: #7f1d1d;
+      --aus: #fef3c7;
+      --aus-txt: #78350f;
+      --desc: #e2e8f0;
+      --desc-txt: #475569;
+      --chip-next-border: #ea580c;
+      --chip-next-txt: #9a3412;
+      --chip-wait-txt: #854d0e;
+      --row-hover: rgba(2, 132, 199, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    h1 { margin: 0; font-size: 1.1rem; }
+    .sub { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button, a.back-link {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:hover, a.back-link:hover { border-color: var(--accent); }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.85rem;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 0.92rem; color: var(--accent); }
+    .queue { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.78rem;
+    }
+    .chip.next { border-color: var(--chip-next-border); color: var(--chip-next-txt); font-weight: 700; }
+    .chip.wait { border-style: dashed; color: var(--chip-wait-txt); }
+    .table-wrap {
+      overflow: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-height: 70vh;
+    }
+    table { border-collapse: collapse; width: 100%; min-width: 1100px; font-size: 0.78rem; }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 5px 6px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    thead th { position: sticky; top: 0; background: var(--thead-bg); z-index: 2; }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      background: var(--sticky-bg);
+      z-index: 3;
+      text-align: left;
+      font-weight: 600;
+    }
+    thead .sticky-col { z-index: 4; background: var(--thead-bg); }
+    .nip-btn {
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nip-btn:hover {
+      background: var(--sticky-hover);
+      color: var(--accent);
+    }
+    .nip-btn.selected-nip {
+      background: var(--sticky-sel-bg);
+      color: var(--sticky-sel-txt);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .tr-selected td.cell {
+      box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent);
+    }
+    .td-cycle { cursor: pointer; font-weight: 700; }
+    .td-cycle.T { color: var(--cycle-t); }
+    .td-cycle.D { color: var(--cycle-d-txt); background: var(--cycle-d-bg); }
+    .cell { cursor: pointer; min-width: 68px; position: relative; }
+    .st-SRV { background: var(--ok); color: var(--ok-txt); }
+    .st-P   { background: var(--pico); color: var(--pico-txt); font-weight: 700; }
+    .st-R   { background: var(--reten); color: var(--reten-txt); font-weight: 700; }
+    .st-C   { background: var(--cambio); color: var(--cambio-txt); font-weight: 700; }
+    .st-B   { background: var(--baja); color: var(--baja-txt); font-weight: 700; }
+    .st-LAR, .st-FH, .st-J, .st-LD { background: var(--aus); color: var(--aus-txt); font-weight: 700; }
+    .st-D   { background: var(--desc); color: var(--desc-txt); }
+    .st-VAC { background: transparent; color: var(--muted); }
+    .ind { display: block; font-size: 0.68rem; opacity: 0.92; }
+
+    /* Tarjeta contador individual (FH, Juicio y Pico) */
+    .nip-counter-panel {
+      margin-top: 14px;
+      background: var(--panel);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 10px 25px rgba(2, 6, 23, 0.18);
+    }
+    .nip-counter-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .nip-counter-head h2 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+    .nip-counter-sub {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-top: 2px;
+    }
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .stat-box {
+      border-radius: 10px;
+      padding: 12px 10px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+    .stat-box.fh-box   { background: var(--aus); color: var(--aus-txt); }
+    .stat-box.j-box    { background: var(--baja); color: var(--baja-txt); }
+    .stat-box.pico-box { background: var(--pico); color: var(--pico-txt); }
+    .stat-box .stat-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .stat-box .stat-lbl {
+      font-size: 0.78rem;
+      margin-top: 4px;
+      opacity: 0.95;
+    }
+
+    .day-summary {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    /* Modal estilo tarjeta de opciones */
+    .picker-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .picker-backdrop.open { display: flex; }
+    .picker-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .picker-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .picker-head h3 { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--text); }
+    .picker-meta { color: var(--accent); font-size: 0.92rem; font-weight: 600; margin-top: 4px; }
+    .picker-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.45rem;
+      line-height: 1;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+    .picker-close:hover { color: var(--text); background: var(--row-hover); }
+    .picker-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .opt-card {
+      text-align: left;
+      border-radius: 12px;
+      padding: 14px 15px;
+      border: 1px solid rgba(255,255,255,0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .opt-card:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .opt-card.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45); }
+    .opt-title { font-size: 0.98rem; font-weight: 800; color: #f8fafc; }
+    .opt-desc { font-size: 0.82rem; color: #cbd5e1; }
+    .opt-srv  { background: #0c2c4a; border-color: #1d5b8a; }
+    .opt-c    { background: #0a3638; border-color: #156e70; }
+    .opt-lar  { background: #2d1b4e; border-color: #5b3a94; }
+    .opt-fh   { background: #3b2416; border-color: #7c4d2d; }
+    .opt-j    { background: #46172d; border-color: #8c2d58; }
+    .opt-ld   { background: #3b2f13; border-color: #8a6b24; }
+    .opt-b    { background: #471422; border-color: #942744; }
+    .opt-vac  { background: #131c31; border-color: #2c3b5c; }
+    .picker-footer {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .picker-footer button { font-size: 0.8rem; padding: 7px 10px; }
+
+    @media print {
+      .controls, header button, select, a.back-link, .picker-backdrop { display: none; }
+      body { background: #fff; color: #000; padding: 0; }
+      .card, .table-wrap, .nip-counter-panel { border-color: #999; background: #fff; }
+      .sticky-col, thead th { background: #eee; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Cuadrante Mensual — Cadencia A</h1>
+      <div class="sub">7-40 siempre en binomio (nunca solo ni de pico) · Relevo de mando y retén en cadena · Rotación diaria y semanal de binomios e indicativos</div>
+    </div>
+    <div class="controls">
+      <button id="backPartesBtn" type="button" class="back-link">← Parte de Servicios</button>
+      <select id="yearSelect"></select>
+      <select id="monthSelect"></select>
+      <select id="daySummarySelect"></select>
+      <button id="themeBtn" type="button">☀️ Tema claro</button>
+      <button id="toggleCycleBtn" type="button">Invertir ciclo 7×7</button>
+      <button id="resetBtn" type="button">Restablecer</button>
+      <button id="printBtn" type="button">Imprimir / PDF</button>
+    </div>
+  </header>
+
+  <section class="cards">
+    <div class="card">
+      <h2>Cola persistente de Picos (P) — nunca mando</h2>
+      <div id="queueBox" class="queue"></div>
+    </div>
+    <div class="card">
+      <h2>Leyenda (Haz clic en un NIP para ver FH, Juicio y Pico)</h2>
+      <div class="queue">
+        <span class="chip st-SRV">SRV (Binomio)</span>
+        <span class="chip st-C">C (Cambio / cuenta)</span>
+        <span class="chip st-P">P (Pico)</span>
+        <span class="chip st-R">R (Retén)</span>
+        <span class="chip st-LAR">LAR / FH / J / LD (No trabaja → Pico)</span>
+        <span class="chip st-B">B (Baja → Pico)</span>
+        <span class="chip st-D">D (Libre)</span>
+        <span class="chip st-VAC">— (Sin marcar)</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="table-wrap">
+    <table id="gridTable"></table>
+  </section>
+
+  <!-- CONTADOR INDIVIDUAL AL MARCAR EL NIP (FH, JUICIO Y PICO) -->
+  <section id="nipCounterPanel" class="nip-counter-panel" style="display:none;"></section>
+
+  <section id="daySummary" class="day-summary"></section>
+
+  <!-- MODAL SELECTOR DE CASILLA -->
+  <div id="cellPicker" class="picker-backdrop" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="picker-box">
+      <div class="picker-head">
+        <div>
+          <h3 id="pickerTitle">NIP 21.671</h3>
+          <div id="pickerMeta" class="picker-meta"></div>
+        </div>
+        <button type="button" class="picker-close" id="pickerClose" aria-label="Cerrar">×</button>
+      </div>
+      <div class="picker-grid">
+        <button type="button" class="opt-card opt-srv" data-val="SRV">
+          <span class="opt-title">S · Servicio</span>
+          <span class="opt-desc">Operativo normal (entra en binomio)</span>
+        </button>
+        <button type="button" class="opt-card opt-c" data-val="C">
+          <span class="opt-title">C · Cambio</span>
+          <span class="opt-desc">Cuenta como operativo</span>
+        </button>
+        <button type="button" class="opt-card opt-lar" data-val="LAR">
+          <span class="opt-title">LAR</span>
+          <span class="opt-desc">No trabaja · Reajusta a Pico</span>
+        </button>
+        <button type="button" class="opt-card opt-fh" data-val="FH">
+          <span class="opt-title">FH</span>
+          <span class="opt-desc">No trabaja · Reajusta a Pico</span>
+        </button>
+        <button type="button" class="opt-card opt-j" data-val="J">
+          <span class="opt-title">J</span>
+          <span class="opt-desc">Juicio · No trabaja · Reajusta a Pico</span>
+        </button>
+        <button type="button" class="opt-card opt-ld" data-val="LD">
+          <span class="opt-title">LD</span>
+          <span class="opt-desc">No trabaja · Reajusta a Pico</span>
+        </button>
+        <button type="button" class="opt-card opt-b" data-val="B">
+          <span class="opt-title">B · Baja</span>
+          <span class="opt-desc">No trabaja · Reajusta a Pico</span>
+        </button>
+        <button type="button" class="opt-card opt-vac" data-val="VAC">
+          <span class="opt-title">— · Vacío / Sin marcar</span>
+          <span class="opt-desc">No trabaja · Fuera de binomios</span>
+        </button>
+      </div>
+      <div class="picker-footer">
+        <button type="button" id="pickerSetT">Marcar día como T</button>
+        <button type="button" id="pickerAuto">Automático (ciclo/NIP)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PARTE DE SERVICIOS (SI NO EXISTE ARCHIVO EXTERNO O SE ABRE LOCAL) -->
+  <div id="partesModal" class="picker-backdrop" role="dialog" aria-modal="true" aria-labelledby="partesModalTitle">
+    <div class="picker-box" style="max-width:520px;">
+      <div class="picker-head">
+        <div>
+          <h3 id="partesModalTitle">Parte de Servicios</h3>
+          <div id="partesModalSub" class="picker-meta"></div>
+        </div>
+        <button type="button" class="picker-close" id="partesModalClose" aria-label="Cerrar">×</button>
+      </div>
+      <div id="partesModalBody" style="font-size:0.9rem; line-height:1.5; max-height:55vh; overflow-y:auto;"></div>
+      <div class="picker-footer" style="margin-top:16px;">
+        <button type="button" id="copyParteBtn">Copiar parte al portapapeles</button>
+        <button type="button" id="closeParteFooterBtn">Volver al cuadrante</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const AGENTS = [
+      { nip: "17.472", role: "mando", inactiveDefault: false },
+      { nip: "22.924", role: "normal", inactiveDefault: false },
+      { nip: "21.562", role: "normal", inactiveDefault: false },
+      { nip: "21.742", role: "normal", inactiveDefault: true },
+      { nip: "21.671", role: "normal", inactiveDefault: false },
+      { nip: "22.559", role: "normal", inactiveDefault: false },
+      { nip: "814.125", role: "normal", inactiveDefault: false },
+      { nip: "22.749", role: "normal", inactiveDefault: false },
+      { nip: "23.233", role: "normal", inactiveDefault: false },
+      { nip: "814.145", role: "normal", inactiveDefault: false },
+      { nip: "814.119", role: "normal", inactiveDefault: false },
+      { nip: "814.141", role: "normal", inactiveDefault: false },
+      { nip: "21.697", role: "reten", inactiveDefault: false }
+    ];
+
+    const MANDO_CHAIN = ["17.472", "22.924", "21.562", "21.671", "22.559"];
+    const RETEN_CHAIN = ["21.697", "22.559", "814.119"];
+
+    const MONTHS = [
+      "Enero","Febrero","Marzo","Abril","Mayo","Junio",
+      "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"
+    ];
+    const STORAGE_KEY = "cuadrante_cadencia_a_v7_2027";
+    const START_YEAR = 2027;
+    const ANCHOR_DATE = new Date(2027, 0, 1);
+
+    let state = loadState();
+    let activePicker = null;
+    let selectedNip = null;
+    let statsScope = "month";
+    let lastComputedResults = {};
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed.year || parsed.year < START_YEAR) parsed.year = START_YEAR;
+          if (typeof parsed.month !== "number") parsed.month = 0;
+          return parsed;
+        }
+      } catch (_) {}
+      return {
+        year: START_YEAR,
+        month: 0,
+        theme: "dark",
+        invertCycle: false,
+        cycleOverrides: {},
+        cellOverrides: {}
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function applyTheme() {
+      const isLight = state.theme === "light";
+      document.body.classList.toggle("light-theme", isLight);
+      const btn = document.getElementById("themeBtn");
+      if (btn) btn.textContent = isLight ? "🌙 Tema oscuro" : "☀️ Tema claro";
+    }
+
+    function fmtDate(y, m, d) {
+      return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    function getWeekKey(y, m, d) {
+      const dt = new Date(Date.UTC(y, m, d));
+      const dayNum = dt.getUTCDay() || 7;
+      dt.setUTCDate(dt.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(dt.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((dt - yearStart) / 86400000) + 1) / 7);
+      return `${dt.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+    }
+
+    function formatHumanDate(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      const str = dt.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+      return str.replace(/ \w/g, ch => ch.toUpperCase());
+    }
+
+    function defaultCycle(dateStr) {
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const utcTarget = Date.UTC(y, m - 1, d);
+      const utcAnchor = Date.UTC(START_YEAR, 0, 1);
+      const diffDays = Math.floor((utcTarget - utcAnchor) / 86400000);
+      const mod = ((diffDays % 14) + 14) % 14;
+      let isT = mod < 3 || mod >= 10;
+      if (state.invertCycle) isT = !isT;
+      return isT ? "T" : "D";
+    }
+
+    function getCycle(dateStr) {
+      return state.cycleOverrides[dateStr] || defaultCycle(dateStr);
+    }
+
+    function getBaseCellState(dateStr, agent) {
+      const key = `${dateStr}|${agent.nip}`;
+      if (state.cellOverrides[key]) return state.cellOverrides[key];
+      if (getCycle(dateStr) === "D") return "D";
+      if (agent.inactiveDefault) return "VAC";
+      return "SRV";
+    }
+
+    function isOperativeState(st) {
+      return st === "SRV" || st === "C";
+    }
+
+    function pairKey(a, b) {
+      return a < b ? `${a}|${b}` : `${b}|${a}`;
+    }
+
+    function buildOptimalPairs(pool, weekPairCounts, totalPairCounts, daySeed) {
+      const n = pool.length;
+      if (n < 2) return [];
+
+      const used = new Array(n).fill(false);
+      const pairs = [];
+      const startOffset = daySeed % n;
+
+      function backtrack(idx) {
+        if (pairs.length * 2 === n - (n % 2)) return true;
+
+        let first = -1;
+        for (let k = 0; k < n; k++) {
+          const cand = (startOffset + k) % n;
+          if (!used[cand]) { first = cand; break; }
+        }
+        if (first === -1) return true;
+
+        used[first] = true;
+
+        const candidates = [];
+        for (let j = 0; j < n; j++) {
+          if (j === first || used[j]) continue;
+          const pk = pairKey(pool[first], pool[j]);
+          const wCount = weekPairCounts[pk] || 0;
+          const tCount = totalPairCounts[pk] || 0;
+          const tie = ((first * 31 + j * 17 + daySeed) % 100) / 1000;
+          candidates.push({ j, score: wCount * 100 + tCount * 3 + tie });
+        }
+        candidates.sort((a, b) => a.score - b.score);
+
+        for (const c of candidates) {
+          used[c.j] = true;
+          pairs.push([pool[first], pool[c.j]]);
+          if (backtrack(idx + 1)) return true;
+          pairs.pop();
+          used[c.j] = false;
+        }
+
+        used[first] = false;
+        return false;
+      }
+
+      backtrack(0);
+      return pairs;
+    }
+
+    function computeYearUpTo(year, month) {
+      const allNips = AGENTS.map(a => a.nip);
+      let queue = allNips.filter(n => n !== "17.472");
+      let waiting = [];
+      const results = {};
+
+      const weekPairCountsByWeek = {};
+      const totalPairCounts = {};
+      const nipIndHistory = {};
+      allNips.forEach(n => { nipIndHistory[n] = {}; });
+
+      let dayCounter = 0;
+      const effectiveYear = Math.max(START_YEAR, year);
+
+      for (let y = START_YEAR; y <= effectiveYear; y++) {
+        const maxM = (y === effectiveYear) ? month : 11;
+        for (let m = 0; m <= maxM; m++) {
+          const daysInMonth = new Date(y, m + 1, 0).getDate();
+          for (let d = 1; d <= daysInMonth; d++) {
+            dayCounter++;
+            const dateStr = fmtDate(y, m, d);
+            const weekKey = getWeekKey(y, m, d);
+            if (!weekPairCountsByWeek[weekKey]) weekPairCountsByWeek[weekKey] = {};
+            const weekPairCounts = weekPairCountsByWeek[weekKey];
+
+            const cycle = getCycle(dateStr);
+            const dayMap = {};
+
+            if (cycle === "D") {
+              AGENTS.forEach(a => dayMap[a.nip] = { st: "D", baseSt: "D", ind: "", isMando: false, isReten: false });
+              results[dateStr] = dayMap;
+              continue;
+            }
+
+            const baseStates = {};
+            AGENTS.forEach(a => {
+              baseStates[a.nip] = getBaseCellState(dateStr, a);
+            });
+
+            const retenNip = RETEN_CHAIN.find(nip => isOperativeState(baseStates[nip])) || null;
+
+            const operativeNips = AGENTS
+              .filter(a => a.nip !== retenNip && isOperativeState(baseStates[a.nip]))
+              .map(a => a.nip);
+
+            const mandoNip = MANDO_CHAIN.find(nip => operativeNips.includes(nip)) || operativeNips[0] || null;
+            const hasPrimaryMando = mandoNip === "17.472";
+
+            AGENTS.forEach(a => {
+              const baseSt = baseStates[a.nip];
+              if (a.nip === retenNip) {
+                dayMap[a.nip] = { st: "R", baseSt, ind: "R", isMando: false, isReten: true };
+              } else {
+                dayMap[a.nip] = { st: baseSt, baseSt, ind: "", isMando: a.nip === mandoNip, isReten: false };
+              }
+            });
+
+            const nonMandoOperative = operativeNips.filter(n => n !== mandoNip);
+            const queuePool = allNips.filter(n => n !== "17.472" && n !== retenNip);
+            queue = queue.filter(n => queuePool.includes(n));
+            queuePool.forEach(n => { if (!queue.includes(n)) queue.push(n); });
+            waiting = waiting.filter(n => queuePool.includes(n));
+
+            let picoNip = null;
+            if (operativeNips.length >= 2 && operativeNips.length % 2 === 1) {
+              const waitIdx = waiting.findIndex(n => nonMandoOperative.includes(n));
+              if (waitIdx !== -1) {
+                picoNip = waiting.splice(waitIdx, 1)[0];
+              } else {
+                const rotated = [];
+                for (let i = 0; i < queue.length; i++) {
+                  const cand = queue[i];
+                  if (nonMandoOperative.includes(cand) && !picoNip) {
+                    picoNip = cand;
+                  } else {
+                    if (!nonMandoOperative.includes(cand) && !waiting.includes(cand)) {
+                      waiting.push(cand);
+                    }
+                    rotated.push(cand);
+                  }
+                }
+                if (picoNip) {
+                  queue = rotated.filter(n => n !== picoNip).concat(picoNip);
+                }
+              }
+            }
+
+            if (picoNip) {
+              dayMap[picoNip].st = "P";
+              dayMap[picoNip].ind = "P";
+            }
+
+            const pairPool = operativeNips.filter(n => n !== picoNip);
+            const freeIndicators = ["Malva 50", "7-50", "7-51", "7-52", "7-53"];
+            const mandoRestrictiveInd = hasPrimaryMando ? "7-40" : "7-50";
+
+            if (mandoNip && dayMap[mandoNip].st !== "R") {
+              const others = pairPool.filter(n => n !== mandoNip);
+
+              let mandoPartner = null;
+              if (others.length > 0) {
+                others.sort((a, b) => {
+                  const pa = pairKey(mandoNip, a);
+                  const pb = pairKey(mandoNip, b);
+                  const sa = (weekPairCounts[pa] || 0) * 100 + (totalPairCounts[pa] || 0) * 3 + ((dayCounter + a.charCodeAt(0)) % 13);
+                  const sb = (weekPairCounts[pb] || 0) * 100 + (totalPairCounts[pb] || 0) * 3 + ((dayCounter + b.charCodeAt(0)) % 13);
+                  return sa - sb;
+                });
+                mandoPartner = others[0];
+                dayMap[mandoNip].ind = mandoRestrictiveInd;
+                dayMap[mandoPartner].ind = mandoRestrictiveInd;
+
+                const pk = pairKey(mandoNip, mandoPartner);
+                weekPairCounts[pk] = (weekPairCounts[pk] || 0) + 1;
+                totalPairCounts[pk] = (totalPairCounts[pk] || 0) + 1;
+              }
+
+              const remaining = others.filter(n => n !== mandoPartner);
+              const pairs = buildOptimalPairs(remaining, weekPairCounts, totalPairCounts, dayCounter);
+              const rotatedInds = freeIndicators.map((_, i) => freeIndicators[(i + dayCounter) % freeIndicators.length]);
+
+              // Cada indicativo se usa en un solo binomio por día (máx. 2 NIP)
+              const usedInds = new Set(mandoPartner ? [mandoRestrictiveInd] : []);
+              pairs.forEach(([a, b]) => {
+                let chosenInd = "";
+                let bestScore = Infinity;
+                for (const candInd of rotatedInds.filter(i => !usedInds.has(i))) {
+                  const score = (nipIndHistory[a][candInd] || 0) + (nipIndHistory[b][candInd] || 0);
+                  if (score < bestScore) {
+                    bestScore = score;
+                    chosenInd = candInd;
+                  }
+                }
+                usedInds.add(chosenInd);
+                dayMap[a].ind = chosenInd;
+                dayMap[b].ind = chosenInd;
+                nipIndHistory[a][chosenInd] = (nipIndHistory[a][chosenInd] || 0) + 1;
+                nipIndHistory[b][chosenInd] = (nipIndHistory[b][chosenInd] || 0) + 1;
+
+                const pk = pairKey(a, b);
+                weekPairCounts[pk] = (weekPairCounts[pk] || 0) + 1;
+                totalPairCounts[pk] = (totalPairCounts[pk] || 0) + 1;
+              });
+            } else {
+              const pairs = buildOptimalPairs(pairPool, weekPairCounts, totalPairCounts, dayCounter);
+              const rotatedInds = freeIndicators.map((_, i) => freeIndicators[(i + dayCounter) % freeIndicators.length]);
+              pairs.forEach(([a, b], idx) => {
+                const chosenInd = rotatedInds[idx % rotatedInds.length];
+                dayMap[a].ind = chosenInd;
+                dayMap[b].ind = chosenInd;
+                const pk = pairKey(a, b);
+                weekPairCounts[pk] = (weekPairCounts[pk] || 0) + 1;
+                totalPairCounts[pk] = (totalPairCounts[pk] || 0) + 1;
+              });
+            }
+
+            results[dateStr] = dayMap;
+          }
+        }
+      }
+      return { results, queue, waiting };
+    }
+
+    function openPicker(dateStr, nip) {
+      selectedNip = nip;
+      activePicker = { dateStr, nip };
+      const key = `${dateStr}|${nip}`;
+      const cycle = getCycle(dateStr);
+      const override = state.cellOverrides[key];
+
+      document.getElementById("pickerTitle").textContent = `NIP ${nip}`;
+      document.getElementById("pickerMeta").textContent = `${formatHumanDate(dateStr)} (${cycle})`;
+      document.getElementById("pickerSetT").style.display = cycle === "D" ? "inline-block" : "none";
+
+      document.querySelectorAll(".opt-card").forEach(btn => {
+        btn.classList.toggle("active", Boolean(override) && btn.dataset.val === override);
+      });
+
+      document.getElementById("cellPicker").classList.add("open");
+      render();
+    }
+
+    function closePicker() {
+      activePicker = null;
+      document.getElementById("cellPicker").classList.remove("open");
+    }
+
+    function applyOption(val) {
+      if (!activePicker) return;
+      const { dateStr, nip } = activePicker;
+      const key = `${dateStr}|${nip}`;
+
+      if (val === "__AUTO") {
+        delete state.cellOverrides[key];
+      } else {
+        if (getCycle(dateStr) === "D") {
+          state.cycleOverrides[dateStr] = "T";
+        }
+        state.cellOverrides[key] = val;
+      }
+      saveState();
+      closePicker();
+      render();
+    }
+
+    function openParteDeServicios() {
+      const dayVal = Number(document.getElementById("daySummarySelect").value || 1);
+      const selDate = fmtDate(state.year, state.month, dayVal);
+      const dayData = lastComputedResults[selDate] || {};
+      const cycle = getCycle(selDate);
+
+      const byInd = {};
+      const picos = [];
+      const retenes = [];
+      const novedades = [];
+
+      AGENTS.forEach(a => {
+        const c = dayData[a.nip];
+        if (!c) return;
+        const label = `${a.nip}${c.isMando ? " (Mando)" : ""}${c.baseSt === "C" ? " [Cambio]" : ""}`;
+        if (c.ind && c.ind !== "R" && c.ind !== "P") {
+          byInd[c.ind] = byInd[c.ind] || [];
+          byInd[c.ind].push(label);
+        } else if (c.st === "P") {
+          picos.push(label);
+        } else if (c.st === "R") {
+          retenes.push(label);
+        } else if (c.st !== "D" && c.st !== "VAC") {
+          novedades.push(`${a.nip}: ${c.st}`);
+        }
+      });
+
+      document.getElementById("partesModalSub").textContent = `${formatHumanDate(selDate)} · Ciclo ${cycle}`;
+
+      const binomiosHtml = Object.entries(byInd).length
+        ? Object.entries(byInd).map(([ind, members]) => `
+            <div style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; background:var(--panel-2);">
+              <strong style="color:var(--accent);">${ind}:</strong> ${members.join(" · ")}
+            </div>
+          `).join("")
+        : `<div style="color:var(--muted);">Día de descanso (sin binomios activos).</div>`;
+
+      document.getElementById("partesModalBody").innerHTML = `
+        <div style="margin-bottom:10px;">
+          <div style="font-weight:700; margin-bottom:6px;">Binomios de Servicio</div>
+          ${binomiosHtml}
+        </div>
+        <div style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--panel-2); margin-bottom:6px;">
+          <strong>Pico:</strong> ${picos.join(", ") || "Ninguno"}
+        </div>
+        <div style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--panel-2); margin-bottom:6px;">
+          <strong>Retén:</strong> ${retenes.join(", ") || "Ninguno"}
+        </div>
+        <div style="padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--panel-2);">
+          <strong>Incidencias / Bajas / Permisos:</strong> ${novedades.join(" · ") || "Sin novedades"}
+        </div>
+      `;
+
+      document.getElementById("copyParteBtn").onclick = () => {
+        const lines = [
+          `PARTE DE SERVICIOS — ${formatHumanDate(selDate)} (${cycle})`,
+          "",
+          "BINOMIOS:",
+          ...(Object.entries(byInd).length
+            ? Object.entries(byInd).map(([k, v]) => `- ${k}: ${v.join(" / ")}`)
+            : ["- Sin binomios (Descanso)"]),
+          "",
+          `PICO: ${picos.join(", ") || "Ninguno"}`,
+          `RETÉN: ${retenes.join(", ") || "Ninguno"}`,
+          `NOVEDADES: ${novedades.join(", ") || "Sin novedades"}`
+        ];
+        const text = lines.join("\n");
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (_) {}
+          document.body.removeChild(ta);
+        }
+        const btn = document.getElementById("copyParteBtn");
+        btn.textContent = "✓ Copiado";
+        setTimeout(() => { btn.textContent = "Copiar parte al portapapeles"; }, 1800);
+      };
+
+      document.getElementById("partesModal").classList.add("open");
+    }
+
+    function handleBackToPartes() {
+      // Abrir siempre el Parte de Servicios integrado para evitar errores de ruta
+      openParteDeServicios();
+    }
+
+    function renderSelectedNipCounter() {
+      const panel = document.getElementById("nipCounterPanel");
+      if (!selectedNip) {
+        panel.style.display = "none";
+        return;
+      }
+
+      const agent = AGENTS.find(a => a.nip === selectedNip);
+      const tag = agent?.role === "mando" ? " (Mando)" : agent?.role === "reten" ? " (Retén)" : "";
+      const targetMonth = statsScope === "year" ? 11 : state.month;
+      const { results } = computeYearUpTo(state.year, targetMonth);
+
+      const startM = statsScope === "year" ? 0 : state.month;
+      const endM = statsScope === "year" ? 11 : state.month;
+
+      let fhCount = 0;
+      let juicioCount = 0;
+      let picoCount = 0;
+
+      for (let m = startM; m <= endM; m++) {
+        const daysInMonth = new Date(state.year, m + 1, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = fmtDate(state.year, m, d);
+          const dayData = results[dateStr];
+          if (!dayData) continue;
+
+          const st = dayData[selectedNip] ? dayData[selectedNip].st : "VAC";
+          if (st === "FH") fhCount++;
+          else if (st === "J") juicioCount++;
+          else if (st === "P") picoCount++;
+        }
+      }
+
+      const periodLabel = statsScope === "year"
+        ? `Año ${state.year} completo`
+        : `${MONTHS[state.month]} ${state.year}`;
+
+      panel.style.display = "block";
+      panel.innerHTML = `
+        <div class="nip-counter-head">
+          <div>
+            <h2>Contador NIP ${selectedNip}${tag}</h2>
+            <div class="nip-counter-sub">${periodLabel}</div>
+          </div>
+          <div class="controls">
+            <select id="nipScopeSelect">
+              <option value="month" ${statsScope === "month" ? "selected" : ""}>Mes actual (${MONTHS[state.month]})</option>
+              <option value="year" ${statsScope === "year" ? "selected" : ""}>Año completo (${state.year})</option>
+            </select>
+            <button type="button" id="closeNipCounterBtn">Cerrar ×</button>
+          </div>
+        </div>
+        <div class="counter-grid">
+          <div class="stat-box fh-box">
+            <div class="stat-val">${fhCount}</div>
+            <div class="stat-lbl">FH</div>
+          </div>
+          <div class="stat-box j-box">
+            <div class="stat-val">${juicioCount}</div>
+            <div class="stat-lbl">Juicio (J)</div>
+          </div>
+          <div class="stat-box pico-box">
+            <div class="stat-val">${picoCount}</div>
+            <div class="stat-lbl">Pico (P)</div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("nipScopeSelect").onchange = e => {
+        statsScope = e.target.value;
+        renderSelectedNipCounter();
+      };
+      document.getElementById("closeNipCounterBtn").onclick = () => {
+        selectedNip = null;
+        render();
+      };
+    }
+
+    function render() {
+      applyTheme();
+
+      const yearSel = document.getElementById("yearSelect");
+      const monthSel = document.getElementById("monthSelect");
+      const daySel = document.getElementById("daySummarySelect");
+
+      if (!yearSel.options.length) {
+        for (let y = START_YEAR; y <= 2033; y++) {
+          const opt = document.createElement("option");
+          opt.value = y;
+          opt.textContent = y;
+          yearSel.appendChild(opt);
+        }
+        MONTHS.forEach((m, idx) => {
+          const opt = document.createElement("option");
+          opt.value = idx;
+          opt.textContent = m;
+          monthSel.appendChild(opt);
+        });
+      }
+      if (state.year < START_YEAR) state.year = START_YEAR;
+      yearSel.value = state.year;
+      monthSel.value = state.month;
+
+      const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+      const prevDay = Number(daySel.value || 1);
+      daySel.innerHTML = "";
+      for (let d = 1; d <= daysInMonth; d++) {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = `Día ${d}`;
+        daySel.appendChild(opt);
+      }
+      daySel.value = Math.min(prevDay, daysInMonth);
+
+      const { results, queue, waiting } = computeYearUpTo(state.year, state.month);
+      lastComputedResults = results;
+
+      const queueBox = document.getElementById("queueBox");
+      queueBox.innerHTML = "";
+      waiting.forEach(n => {
+        const el = document.createElement("span");
+        el.className = "chip wait";
+        el.textContent = `Espera: ${n}`;
+        queueBox.appendChild(el);
+      });
+      queue.forEach((n, idx) => {
+        const el = document.createElement("span");
+        el.className = `chip ${idx === 0 && waiting.length === 0 ? "next" : ""}`;
+        el.textContent = `${idx + 1}. ${n}`;
+        queueBox.appendChild(el);
+      });
+
+      const table = document.getElementById("gridTable");
+      let html = "<thead><tr><th class='sticky-col'>NIP</th>";
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(state.year, state.month, d);
+        const wd = dt.toLocaleDateString("es-ES", { weekday: "short" });
+        html += `<th>${d}<br><span style="font-weight:400;color:var(--muted)">${wd}</span></th>`;
+      }
+      html += "</tr></thead><tbody>";
+
+      html += "<tr><td class='sticky-col'>Ciclo</td>";
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = fmtDate(state.year, state.month, d);
+        const c = getCycle(dateStr);
+        html += `<td class='td-cycle ${c}' data-cycle-date='${dateStr}'>${c}</td>`;
+      }
+      html += "</tr>";
+
+      AGENTS.forEach(agent => {
+        const tag = agent.role === "mando" ? " (Mando)" : agent.role === "reten" ? " (Retén)" : "";
+        const isSel = selectedNip === agent.nip;
+        html += `<tr class="${isSel ? "tr-selected" : ""}"><td class='sticky-col nip-btn ${isSel ? "selected-nip" : ""}' data-select-nip='${agent.nip}' title="Pulsar para ver FH, Juicio y Pico">${agent.nip}${tag}</td>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = fmtDate(state.year, state.month, d);
+          const cell = (results[dateStr] && results[dateStr][agent.nip]) || { st: "VAC", baseSt: "VAC", ind: "", isMando: false, isReten: false };
+          const label = cell.st === "VAC" ? "—" : cell.st;
+          const mandoMark = cell.isMando ? " ★" : "";
+          const changeSub = (cell.baseSt === "C" && cell.st !== "C") ? " (C)" : "";
+          html += `<td class='cell st-${cell.st}' data-date='${dateStr}' data-nip='${agent.nip}'>${label}${mandoMark}<span class='ind'>${cell.ind || ""}${changeSub}</span></td>`;
+        }
+        html += "</tr>";
+      });
+
+      html += "</tbody>";
+      table.innerHTML = html;
+
+      table.querySelectorAll("[data-select-nip]").forEach(el => {
+        el.onclick = () => {
+          const nip = el.dataset.selectNip;
+          selectedNip = (selectedNip === nip) ? null : nip;
+          render();
+        };
+      });
+
+      table.querySelectorAll("[data-cycle-date]").forEach(el => {
+        el.onclick = () => {
+          const ds = el.dataset.cycleDate;
+          state.cycleOverrides[ds] = getCycle(ds) === "T" ? "D" : "T";
+          saveState();
+          render();
+        };
+      });
+
+      table.querySelectorAll("[data-date]").forEach(el => {
+        el.onclick = () => openPicker(el.dataset.date, el.dataset.nip);
+      });
+
+      const summary = document.getElementById("daySummary");
+      const selDate = fmtDate(state.year, state.month, Number(daySel.value));
+      const dayData = results[selDate] || {};
+      const byInd = {};
+      const others = [];
+      AGENTS.forEach(a => {
+        const c = dayData[a.nip];
+        if (c.ind && c.ind !== "R" && c.ind !== "P") {
+          byInd[c.ind] = byInd[c.ind] || [];
+          byInd[c.ind].push(`${a.nip}${c.isMando ? " ★" : ""}${c.st === "C" ? " (C)" : ""}`);
+        } else {
+          const extraC = (c.baseSt === "C" && c.st !== "C") ? " (C)" : "";
+          others.push(`${a.nip}: ${c.st === "VAC" ? "—" : c.st}${extraC}`);
+        }
+      });
+
+      summary.innerHTML = `
+        <div class="card">
+          <h2>Binomios — ${selDate}</h2>
+          ${Object.entries(byInd).map(([k, v]) => `<div><strong>${k}:</strong> ${v.join(" · ")}</div>`).join("") || "<div>Sin binomios (Descanso)</div>"}
+        </div>
+        <div class="card">
+          <h2>Picos, Retén y Novedades</h2>
+          ${others.map(x => `<div>${x}</div>`).join("")}
+        </div>
+      `;
+
+      renderSelectedNipCounter();
+    }
+
+    document.getElementById("backPartesBtn").onclick = handleBackToPartes;
+    document.getElementById("partesModalClose").onclick = () => document.getElementById("partesModal").classList.remove("open");
+    document.getElementById("closeParteFooterBtn").onclick = () => document.getElementById("partesModal").classList.remove("open");
+    document.getElementById("partesModal").onclick = e => { if (e.target.id === "partesModal") document.getElementById("partesModal").classList.remove("open"); };
+
+    document.getElementById("pickerClose").onclick = closePicker;
+    document.getElementById("cellPicker").onclick = e => { if (e.target.id === "cellPicker") closePicker(); };
+    document.querySelectorAll(".opt-card").forEach(btn => {
+      btn.onclick = () => applyOption(btn.dataset.val);
+    });
+    document.getElementById("pickerAuto").onclick = () => applyOption("__AUTO");
+    document.getElementById("pickerSetT").onclick = () => {
+      if (!activePicker) return;
+      state.cycleOverrides[activePicker.dateStr] = "T";
+      saveState();
+      closePicker();
+      render();
+    };
+
+    document.getElementById("themeBtn").onclick = () => {
+      state.theme = state.theme === "light" ? "dark" : "light";
+      saveState();
+      render();
+    };
+    document.getElementById("yearSelect").onchange = e => { state.year = Number(e.target.value); saveState(); render(); };
+    document.getElementById("monthSelect").onchange = e => { state.month = Number(e.target.value); saveState(); render(); };
+    document.getElementById("daySummarySelect").onchange = render;
+    document.getElementById("toggleCycleBtn").onclick = () => { state.invertCycle = !state.invertCycle; state.cycleOverrides = {}; saveState(); render(); };
+    document.getElementById("resetBtn").onclick = () => {
+      const keepTheme = state.theme;
+      localStorage.removeItem(STORAGE_KEY);
+      state = loadState();
+      state.theme = keepTheme;
+      selectedNip = null;
+      render();
+    };
+    document.getElementById("printBtn").onclick = () => window.print();
+
+    render();
+  </script>
+  <a href="./index.html" style="display:block;text-align:center;padding:16px;color:inherit;font-weight:700">Ir al parte de servicio</a>
+  <script>
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+  </script>
+</body>
+</html>
